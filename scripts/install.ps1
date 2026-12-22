@@ -2,16 +2,16 @@
 # Installs `taoh.exe` directly into $HOME\.cargo\taoh\bin without manual configuration.
 #
 # Usage:
-#   irm https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.ps1 | iex
+#   irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
 #
 # Optional environment variables:
-#   $env:TAOH_REPO        GitHub repository in "owner/repo" format (default: taoh-rs/taoh)
+#   $env:TAOH_REPO        GitHub repository in "owner/repo" format (default: barengs/taoh)
 #   $env:TAOH_VERSION     Release tag to install, e.g. "v0.1.0" (default: latest)
 #   $env:TAOH_INSTALL_DIR Installation root (default: "$HOME\.cargo\taoh")
 
 $ErrorActionPreference = "Stop"
 
-$Repo = if ($env:TAOH_REPO) { $env:TAOH_REPO } else { "taoh-rs/taoh" }
+$Repo = if ($env:TAOH_REPO) { $env:TAOH_REPO } else { "barengs/taoh" }
 $Version = if ($env:TAOH_VERSION) { $env:TAOH_VERSION } else { "latest" }
 $InstallRoot = if ($env:TAOH_INSTALL_DIR) { $env:TAOH_INSTALL_DIR } else { Join-Path $HOME ".cargo\taoh" }
 $BinDir = Join-Path $InstallRoot "bin"

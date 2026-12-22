@@ -22,13 +22,13 @@ Jalankan **satu perintah** sesuai sistem operasi Anda. Installer otomatis mengun
 ### macOS & Linux
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
 ```
 
 ### Windows (PowerShell)
 
 ```powershell
-irm https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
 ```
 
 ### Alternatif via Cargo (Semua Platform)
@@ -37,13 +37,13 @@ Jika Anda sudah memiliki Rust/Cargo dan ingin memasang langsung ke `~/.cargo/tao
 
 ```bash
 # macOS / Linux
-cargo install --root "$HOME/.cargo/taoh" --git https://github.com/<ORG>/taoh.git taoh-cli
+cargo install --root "$HOME/.cargo/taoh" --git https://github.com/barengs/taoh.git taoh-cli
 export PATH="$HOME/.cargo/taoh/bin:$PATH"
 ```
 
 ```powershell
 # Windows (PowerShell)
-cargo install --root "$HOME\.cargo	aoh" --git https://github.com/<ORG>/taoh.git taoh-cli
+cargo install --root "$HOME\.cargo	aoh" --git https://github.com/barengs/taoh.git taoh-cli
 ```
 
 Pastikan CLI sudah siap:

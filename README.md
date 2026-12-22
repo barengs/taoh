@@ -54,13 +54,13 @@ Seluruh installer resmi memasang binary `taoh` langsung ke direktori terisolasi 
 #### macOS & Linux (One-Liner)
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
 ```
 
 #### Windows (PowerShell One-Liner)
 
 ```powershell
-irm https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
 ```
 
 #### Instalasi Langsung dari Source Lokal (Clone Workspace Ini)
@@ -202,7 +202,7 @@ Agar pengguna di **Windows, macOS (Apple Silicon & Intel), dan Linux (x86_64 & A
 
 ### 1. Rekomendasi Utama: GitHub + GitHub Releases
 
-Simpan seluruh repositori workspace `taoh/` ini di **GitHub** (misalnya `https://github.com/<ORG>/taoh`).
+Simpan seluruh repositori workspace `taoh/` ini di **GitHub** (misalnya `https://github.com/barengs/taoh`).
 
 **Mengapa GitHub + GitHub Releases paling ideal:**
 - Gratis untuk repositori publik dengan CDN global cepat untuk semua OS.
@@ -223,9 +223,9 @@ Selain GitHub Releases (wajib sebagai sumber utama binary), Anda dapat menambahk
 |---|---|---|---|
 | **GitHub Releases** *(Utama)* | Windows, macOS, Linux | `curl ... \| sh` / `irm ... \| iex` | Push tag `v0.1.0` (workflow sudah siap) |
 | **crates.io** | Semua OS (Rustaceans) | `cargo install --root ~/.cargo/taoh taoh-cli` | Publikasikan crate `taoh-*` & `taoh-cli` dengan `cargo publish` |
-| **Homebrew Tap** | macOS & Linux | `brew install <org>/tap/taoh` | Buat repo `homebrew-tap` berisi `Formula/taoh.rb` yang menunjuk tarball GitHub Releases |
-| **Scoop / Winget** | Windows | `scoop install taoh` / `winget install <Org>.Taoh` | Buat manifest JSON/YAML yang menunjuk `.zip` GitHub Releases |
-| **GitHub Container Registry (GHCR)** | Docker / CI | `docker run ghcr.io/<org>/taoh` | Opsional untuk lingkungan CI tanpa Rust lokal |
+| **Homebrew Tap** | macOS & Linux | `brew install barengs/tap/taoh` | Buat repo `homebrew-tap` berisi `Formula/taoh.rb` yang menunjuk tarball GitHub Releases |
+| **Scoop / Winget** | Windows | `scoop install taoh` / `winget install Barengs.Taoh` | Buat manifest JSON/YAML yang menunjuk `.zip` GitHub Releases |
+| **GitHub Container Registry (GHCR)** | Docker / CI | `docker run ghcr.io/barengs/taoh` | Opsional untuk lingkungan CI tanpa Rust lokal |
 
 ### 3. Cara Merilis Versi Baru untuk Windows, macOS & Linux
 
@@ -235,17 +235,16 @@ Selain GitHub Releases (wajib sebagai sumber utama binary), Anda dapat menambahk
    git init -b main
    git add .
    git commit -m "Initial release of Taoh Framework v0.1.0"
-   git remote add origin https://github.com/<ORG>/taoh.git
+   git remote add origin https://github.com/barengs/taoh.git
    git push -u origin main
    ```
-2. **Ganti placeholder `<ORG>`** di `scripts/install.sh`, `scripts/install.ps1`, `README.md`, dan `starter/README.md` dengan nama organisasi/username GitHub Anda (misal `taoh-rs`).
-3. **Buat & push tag rilis**:
+2. **Buat & push tag rilis**:
    ```bash
    git tag v0.1.0
    git push origin v0.1.0
    ```
-4. **GitHub Actions otomatis bekerja**: Workflow `.github/workflows/release.yml` langsung membangun binary untuk Windows, macOS (arm64 & x86_64), dan Linux (x86_64 & arm64), membuat `SHA256SUMS.txt`, dan menerbitkan halaman **GitHub Release `v0.1.0`**.
-5. **Pengguna langsung menginstal dengan satu perintah** — tanpa perlu mengonfigurasi `PATH` atau kompilasi manual.
+3. **GitHub Actions otomatis bekerja**: Workflow `.github/workflows/release.yml` langsung membangun binary untuk Windows, macOS (arm64 & x86_64), dan Linux (x86_64 & arm64), membuat `SHA256SUMS.txt`, dan menerbitkan halaman **GitHub Release `v0.1.0`**.
+4. **Pengguna langsung menginstal dengan satu perintah** — tanpa perlu mengonfigurasi `PATH` atau kompilasi manual.
 
 ### 4. Opsi Self-Hosted / Private Registry
 

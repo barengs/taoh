@@ -44,19 +44,19 @@ Frontend aplikasi dibangun dengan **Node.js** (`22.18+` atau `24.x`). Unduh rili
 Pada **macOS dan Linux**, instal langsung ke `~/.cargo/taoh/bin` dengan satu perintah:
 
 ```shell
-curl -fsSL https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
 ```
 
 Pada **Windows (PowerShell)**, jalankan perintah berikut:
 
 ```powershell
-irm https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.ps1 | iex
+irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
 ```
 
 Alternatif via Cargo (berlaku untuk macOS, Linux, dan Windows):
 
 ```shell
-cargo install --root "$HOME/.cargo/taoh" --git https://github.com/<ORG>/taoh.git taoh-cli
+cargo install --root "$HOME/.cargo/taoh" --git https://github.com/barengs/taoh.git taoh-cli
 ```
 
 Installer otomatis meletakkan binary `taoh` di `~/.cargo/taoh/bin` (`%USERPROFILE%\.cargo\taoh\bin` di Windows) dan mendaftarkannya ke `PATH`. Buka terminal baru lalu verifikasi instalasi:

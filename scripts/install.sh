@@ -3,16 +3,16 @@
 # Installs the `taoh` binary directly into ~/.cargo/taoh/bin without manual configuration.
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/<ORG>/taoh/main/scripts/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
 #
 # Optional environment variables:
-#   TAOH_REPO         GitHub repository in "owner/repo" format (default: taoh-rs/taoh)
+#   TAOH_REPO         GitHub repository in "owner/repo" format (default: barengs/taoh)
 #   TAOH_VERSION      Release tag to install, e.g. "v0.1.0" (default: latest)
 #   TAOH_INSTALL_DIR  Installation root (default: $HOME/.cargo/taoh)
 
 set -eu
 
-REPO="${TAOH_REPO:-taoh-rs/taoh}"
+REPO="${TAOH_REPO:-barengs/taoh}"
 VERSION="${TAOH_VERSION:-latest}"
 INSTALL_ROOT="${TAOH_INSTALL_DIR:-$HOME/.cargo/taoh}"
 BIN_DIR="$INSTALL_ROOT/bin"
