@@ -12,8 +12,8 @@ Workflow [`.github/workflows/release.yml`](../../.github/workflows/release.yml) 
 
 | Target | Runner | Arsip |
 |---|---|---|
-| `aarch64-apple-darwin` (macOS Apple Silicon) | `macos-latest` | `taoh-aarch64-apple-darwin.tar.gz` |
-| `x86_64-apple-darwin` (macOS Intel) | `macos-latest` (cross) | `taoh-x86_64-apple-darwin.tar.gz` |
+| `aarch64-apple-darwin` (macOS Apple Silicon) | `macos-15` (1 job gabungan) | `taoh-aarch64-apple-darwin.tar.gz` |
+| `x86_64-apple-darwin` (macOS Intel) | `macos-15` (1 job gabungan) | `taoh-x86_64-apple-darwin.tar.gz` |
 | `x86_64-unknown-linux-gnu` (Linux x86_64) | `ubuntu-latest` | `taoh-x86_64-unknown-linux-gnu.tar.gz` |
 | `aarch64-unknown-linux-gnu` (Linux ARM64) | `ubuntu-latest` (`gcc-aarch64-linux-gnu`) | `taoh-aarch64-unknown-linux-gnu.tar.gz` |
 | `x86_64-pc-windows-msvc` (Windows x86_64) | `windows-latest` | `taoh-x86_64-pc-windows-msvc.zip` |

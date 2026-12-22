@@ -10,77 +10,87 @@ permissions:
   contents: read
 
 jobs:
-  build:
-    name: Build (${{ matrix.target }})
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - os: macos-latest
-            target: aarch64-apple-darwin
-            archive: tar.gz
-            bin: taoh
-          - os: macos-latest
-            target: x86_64-apple-darwin
-            archive: tar.gz
-            bin: taoh
-          - os: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-            archive: tar.gz
-            bin: taoh
-          - os: ubuntu-latest
-            target: aarch64-unknown-linux-gnu
-            archive: tar.gz
-            bin: taoh
-            cross_linux_arm64: true
-          - os: windows-latest
-            target: x86_64-pc-windows-msvc
-            archive: zip
-            bin: taoh.exe
+  build-macos:
+    name: Build macOS (arm64 + x86_64)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
 
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+
+      - name: Build and package macOS binaries
+        run: |
+          for target in aarch64-apple-darwin x86_64-apple-darwin; do
+            cargo build --release --package taoh-cli --target "$target"
+            mkdir -p "dist-$target"
+            cp "target/$target/release/taoh" "dist-$target/taoh"
+            tar -czf "taoh-${target}.tar.gz" -C "dist-$target" taoh
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taoh-macos
+          path: taoh-*-apple-darwin.tar.gz
+
+  build-linux:
+    name: Build Linux (x86_64 + arm64)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Linux ARM64 cross-linker
-        if: matrix.cross_linux_arm64
         run: |
           sudo apt-get update
           sudo apt-get install -y gcc-aarch64-linux-gnu
 
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.target }}
+          targets: x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
 
-      - name: Build taoh-cli (${{ matrix.target }})
+      - name: Build and package Linux binaries
         env:
           CARGO_TARGET_AARCH64_UNKNOWN_LINUX_GNU_LINKER: aarch64-linux-gnu-gcc
-        run: cargo build --release --package taoh-cli --target ${{ matrix.target }}
-
-      - name: Package Unix archive
-        if: matrix.archive == 'tar.gz'
-        shell: bash
         run: |
-          mkdir -p dist
-          cp "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/
-          tar -czf "taoh-${{ matrix.target }}.tar.gz" -C dist "${{ matrix.bin }}"
-
-      - name: Package Windows archive
-        if: matrix.archive == 'zip'
-        shell: pwsh
-        run: |
-          New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item "target/${{ matrix.target }}/release/${{ matrix.bin }}" dist/
-          Compress-Archive -Path "dist/${{ matrix.bin }}" -DestinationPath "taoh-${{ matrix.target }}.zip"
+          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu; do
+            cargo build --release --package taoh-cli --target "$target"
+            mkdir -p "dist-$target"
+            cp "target/$target/release/taoh" "dist-$target/taoh"
+            tar -czf "taoh-${target}.tar.gz" -C "dist-$target" taoh
+          done
 
       - uses: actions/upload-artifact@v4
         with:
-          name: taoh-${{ matrix.target }}
-          path: taoh-${{ matrix.target }}.${{ matrix.archive }}
+          name: taoh-linux
+          path: taoh-*-unknown-linux-gnu.tar.gz
+
+  build-windows:
+    name: Build Windows (x86_64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Build and package Windows binary
+        shell: pwsh
+        run: |
+          cargo build --release --package taoh-cli --target x86_64-pc-windows-msvc
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item "target/x86_64-pc-windows-msvc/release/taoh.exe" dist/taoh.exe
+          Compress-Archive -Path dist/taoh.exe -DestinationPath taoh-x86_64-pc-windows-msvc.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: taoh-windows
+          path: taoh-x86_64-pc-windows-msvc.zip
 
   publish:
     name: Publish GitHub Release
-    needs: build
+    needs: [build-macos, build-linux, build-windows]
     runs-on: ubuntu-latest
     permissions:
       contents: write
