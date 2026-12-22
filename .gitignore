@@ -1,0 +1,6 @@
+/target
+/starter/node_modules
+/starter/public/build
+/starter/public/hot
+/starter/.env
+.DS_Store

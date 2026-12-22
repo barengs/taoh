@@ -1,0 +1,35 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/taoh",
+    "crates/taoh-cache",
+    "crates/taoh-client",
+    "crates/taoh-console",
+    "crates/taoh-core",
+    "crates/taoh-database",
+    "crates/taoh-database-macros",
+    "crates/taoh-events",
+    "crates/taoh-feature",
+    "crates/taoh-http",
+    "crates/taoh-http-macros",
+    "crates/taoh-macro-support",
+    "crates/taoh-macros",
+    "crates/taoh-model-macros",
+    "crates/taoh-notifications",
+    "crates/taoh-queue",
+    "crates/taoh-queue-macros",
+    "crates/taoh-redis",
+    "crates/taoh-schedule",
+    "crates/taoh-search",
+    "crates/taoh-validation-macros",
+    "crates/taoh-vite",
+    "crates/taoh-workflow",
+    "crates/taoh-cli",
+    "starter",
+]
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false

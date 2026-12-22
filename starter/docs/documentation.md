@@ -1,0 +1,23 @@
+# Dokumentasi Taoh Framework
+
+- ## Getting Started
+    - [Installation](installation.md)
+    - [Development](development.md)
+    - [Configuration](configuration.md)
+    - [Directory Structure](structure.md)
+    - [Deployment](deployment.md)
+- ## Architecture Concepts
+    - [Architecture & Lifecycle](architecture.md)
+- ## The Basics
+    - [Routing, Handlers & Validation](routing.md)
+- ## Frontend
+    - [React, Redux, Tailwind & Vite Plus](frontend.md)
+- ## Database & Models
+    - [Database, Migrations & ORM Models](database.md)
+- ## Security
+    - [Authentication, Policies & Security](security.md)
+- ## Digging Deeper
+    - [Console, Queues, Scheduler & Events](digging-deeper.md)
+    - [Plugin Development](plugins.md)
+- ## Testing
+    - [Testing](testing.md)

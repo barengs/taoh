@@ -1,0 +1,160 @@
+[package]
+edition = "2024"
+rust-version = "1.99"
+name = "taoh-search"
+version = "0.1.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Internal crate of Taoh Framework: full-text search over models. Depend on `taoh` instead"
+license = "MIT"
+publish = false
+[package.metadata.docs.rs]
+features = ["database-sqlite"]
+
+[features]
+database-mysql = [
+    "taoh_core/database-mysql",
+    "taoh_cache/database-mysql",
+    "taoh_database/database-mysql",
+    "taoh_events/database-mysql",
+    "taoh_queue/database-mysql",
+]
+database-postgres = [
+    "taoh_core/database-postgres",
+    "taoh_cache/database-postgres",
+    "taoh_database/database-postgres",
+    "taoh_events/database-postgres",
+    "taoh_queue/database-postgres",
+]
+database-sqlite = [
+    "taoh_core/database-sqlite",
+    "taoh_cache/database-sqlite",
+    "taoh_database/database-sqlite",
+    "taoh_events/database-sqlite",
+    "taoh_queue/database-sqlite",
+]
+
+[lib]
+doctest = false
+name = "taoh"
+path = "src/lib.rs"
+doc = false
+
+[dependencies.futures-util]
+version = "0.3"
+features = ["std"]
+default-features = false
+
+[dependencies.hex]
+version = "0.4"
+
+[dependencies.inventory]
+version = "0.3"
+
+[dependencies.jiff]
+version = "1.0.0"
+features = [
+    "serde",
+    "tzdb-bundle-always",
+]
+
+[dependencies.taoh_cache]
+path = "../taoh-cache"
+default-features = false
+package = "taoh-cache"
+
+[dependencies.taoh_client]
+path = "../taoh-client"
+default-features = false
+package = "taoh-client"
+
+[dependencies.taoh_console]
+path = "../taoh-console"
+default-features = false
+package = "taoh-console"
+
+[dependencies.taoh_core]
+path = "../taoh-core"
+features = ["database"]
+default-features = false
+package = "taoh-core"
+
+[dependencies.taoh_database]
+path = "../taoh-database"
+features = ["database"]
+default-features = false
+package = "taoh-database"
+
+[dependencies.taoh_events]
+path = "../taoh-events"
+features = ["database"]
+default-features = false
+package = "taoh-events"
+
+[dependencies.taoh_queue]
+path = "../taoh-queue"
+features = ["database"]
+default-features = false
+package = "taoh-queue"
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+
+[dependencies.serde_json]
+version = "1"
+features = [
+    "preserve_order",
+    "raw_value",
+]
+
+[dependencies.sha2]
+version = "0.11"
+
+[dependencies.tokio]
+version = "1"
+features = [
+    "fs",
+    "io-util",
+    "macros",
+    "net",
+    "process",
+    "rt-multi-thread",
+    "signal",
+    "sync",
+    "time",
+]
+
+[dependencies.uuid]
+version = "1"
+features = [
+    "std",
+    "serde",
+]
+default-features = false
+
+[dev-dependencies]
+
+[lints.clippy]
+cast_lossless = "warn"
+cloned_instead_of_copied = "warn"
+format_collect = "warn"
+format_push_string = "warn"
+inefficient_to_string = "warn"
+missing_errors_doc = "warn"
+missing_panics_doc = "warn"
+needless_pass_by_value = "warn"
+redundant_clone = "warn"
+return_self_not_must_use = "warn"
+unnecessary_wraps = "warn"
+
+[lints.clippy.all]
+level = "warn"
+priority = -1
+
+[lints.rust]
+missing_debug_implementations = "warn"

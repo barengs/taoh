@@ -1,0 +1,45 @@
+[package]
+edition = "2024"
+rust-version = "1.99"
+name = "taoh-macro-support"
+version = "0.1.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Internal crate of Taoh Framework: the syntax checks its procedural macro crates share"
+license = "MIT"
+publish = false
+[features]
+span-locations = ["proc-macro2/span-locations"]
+
+[lib]
+doctest = false
+name = "taoh_macro_support"
+path = "src/lib.rs"
+
+[dependencies.proc-macro2]
+version = "1"
+
+[dependencies.quote]
+version = "1"
+
+[dependencies.syn]
+version = "2"
+features = [
+    "derive",
+    "full",
+    "parsing",
+    "proc-macro",
+    "printing",
+    "visit-mut",
+]
+default-features = false
+
+[dev-dependencies]
+
+[lints.clippy.all]
+level = "warn"
+priority = -1

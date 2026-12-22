@@ -1,0 +1,36 @@
+[package]
+edition = "2024"
+rust-version = "1.99"
+name = "taoh-vite"
+version = "0.1.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Vite asset tags for server-rendered HTML, from the dev server or the build manifest"
+keywords = [
+    "vite",
+    "assets",
+    "html",
+]
+categories = ["web-programming"]
+license = "MIT"
+publish = false
+[lib]
+name = "vite"
+path = "src/lib.rs"
+
+[dependencies.serde]
+version = "1"
+features = ["derive"]
+
+[dependencies.serde_json]
+version = "1"
+
+[dependencies.thiserror]
+version = "2"
+
+[dependencies.tracing]
+version = "0.1"

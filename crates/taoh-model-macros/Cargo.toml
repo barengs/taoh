@@ -1,0 +1,59 @@
+[package]
+edition = "2024"
+rust-version = "1.99"
+name = "taoh-model-macros"
+version = "0.1.0"
+build = false
+autolib = false
+autobins = false
+autoexamples = false
+autotests = false
+autobenches = false
+description = "Taoh Framework's procedural macros for models, re-exported by `taoh`"
+license = "MIT"
+publish = false
+[features]
+search = []
+
+[lib]
+doctest = false
+name = "taoh_model_macros"
+path = "src/lib.rs"
+proc-macro = true
+
+[dependencies.taoh-macro-support]
+path = "../taoh-macro-support"
+
+[dependencies.pluralizer]
+version = "0.6"
+
+[dependencies.proc-macro2]
+version = "1"
+
+[dependencies.quote]
+version = "1"
+
+[dependencies.syn]
+version = "2"
+features = [
+    "derive",
+    "full",
+    "parsing",
+    "proc-macro",
+    "printing",
+    "visit-mut",
+    "clone-impls",
+]
+default-features = false
+
+[dev-dependencies.proc-macro2]
+version = "1"
+features = ["span-locations"]
+
+[lints.clippy.all]
+level = "warn"
+priority = -1
+
+[dev-dependencies.taoh-macro-support]
+path = "../taoh-macro-support"
+features = ["span-locations"]
