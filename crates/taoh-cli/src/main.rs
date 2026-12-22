@@ -35,6 +35,9 @@ enum Commands {
         #[arg(long)]
         taoh_path: Option<PathBuf>,
     },
+    /// Scaffold built-in RBAC (migration, middleware, and REST API handlers) in an existing Taoh app
+    #[command(name = "make:rbac")]
+    MakeRbac,
     /// Generate a new Taoh plugin (`src/plugins/<name>.rs` or a standalone crate with `--crate`)
     #[command(name = "make:plugin")]
     MakePlugin {
@@ -88,6 +91,16 @@ fn main() -> ExitCode {
                 println!("  taoh key:generate");
                 println!("  taoh migrate");
                 println!("  taoh dev");
+                ExitCode::SUCCESS
+            }
+            Err(error) => {
+                eprintln!("error: {error}");
+                ExitCode::FAILURE
+            }
+        },
+        Some(Commands::MakeRbac) => match scaffold::scaffold_rbac() {
+            Ok(summary) => {
+                println!("{summary}");
                 ExitCode::SUCCESS
             }
             Err(error) => {

@@ -113,6 +113,8 @@ pub mod prelude;
 pub mod process;
 pub mod queue;
 pub mod rate_limit;
+#[cfg(feature = "database")]
+pub mod rbac;
 #[cfg(feature = "redis")]
 pub mod redis;
 pub mod routing;

@@ -152,6 +152,7 @@ taoh test
 | `taoh test [filter]` | Menjalankan test suite (`cargo test`) |
 | `taoh check` | Menjalankan `cargo fmt --check`, `cargo clippy -- -D warnings`, `tsc --noEmit`, `vp check` |
 | `taoh make:plugin <nama>` | Generate kerangka plugin baru (tambahkan `--crate` untuk crate terpisah) |
+| `taoh make:rbac` / `taoh rbac:list` | Scaffold fitur RBAC bawaan & tampilkan role/permission aktif |
 | `taoh plugins:list` | Menampilkan tabel plugin aktif (`--json` untuk output JSON) |
 | `taoh route:list` | Menampilkan daftar seluruh route web, API, dan broadcast |
 | `taoh migrate` / `taoh db:seed` | Menjalankan migrasi database dan seeder |
@@ -263,4 +264,4 @@ Dokumentasi lengkap di dalam starter kit disusun bergaya buku panduan resmi — 
 - [Starter Kit README (`starter/README.md`)](starter/README.md)
 - **Getting Started**: [Installation](starter/docs/installation.md) · [Development](starter/docs/development.md) · [Configuration](starter/docs/configuration.md) · [Directory Structure](starter/docs/structure.md) · [Deployment](starter/docs/deployment.md)
 - **Core & Frontend**: [Architecture & Lifecycle](starter/docs/architecture.md) · [Routing, Handlers & Validation](starter/docs/routing.md) · [Frontend (React + Redux + Tailwind + Vite Plus)](starter/docs/frontend.md)
-- **Data, Security & Extensions**: [Database & ORM Models](starter/docs/database.md) · [Authentication & Security](starter/docs/security.md) · [Console, Queues & Events](starter/docs/digging-deeper.md) · [Plugin Development](starter/docs/plugins.md) · [Testing](starter/docs/testing.md)
+- **Data, Security & Extensions**: [Database & ORM Models](starter/docs/database.md) · [Authentication & Security](starter/docs/security.md) · [Roles & Permissions (RBAC)](starter/docs/rbac.md) · [Console, Queues & Events](starter/docs/digging-deeper.md) · [Plugin Development](starter/docs/plugins.md) · [Testing](starter/docs/testing.md)

@@ -96,6 +96,7 @@ Buka browser di `http://localhost:8000`.
 | `taoh route:list` | Menampilkan daftar seluruh route web, API, dan broadcast |
 | `taoh plugins:list` | Menampilkan daftar seluruh plugin aktif (`--json` untuk output JSON) |
 | `taoh make:plugin <nama>` | Membuat kerangka plugin baru (`--crate` untuk crate terpisah) |
+| `taoh make:rbac` / `taoh rbac:list` | Scaffold RBAC bawaan & tampilkan daftar role/permission |
 | `taoh migrate` | Menjalankan migrasi database |
 | `taoh db:seed` | Menjalankan seeder database |
 | `taoh queue:work` | Menjalankan background queue worker |
@@ -110,5 +111,5 @@ Seluruh dokumentasi disusun mengikuti gaya dokumentasi resmi (indeks utama di [`
 - **Getting Started**: [Installation](docs/installation.md) · [Development](docs/development.md) · [Configuration](docs/configuration.md) · [Directory Structure](docs/structure.md) · [Deployment](docs/deployment.md)
 - **Architecture & Basics**: [Architecture & Lifecycle](docs/architecture.md) · [Routing, Handlers & Validation](docs/routing.md)
 - **Frontend**: [React, Redux, Tailwind & Vite Plus](docs/frontend.md)
-- **Database & Security**: [Database, Migrations & ORM Models](docs/database.md) · [Authentication, Policies & Security](docs/security.md)
+- **Database & Security**: [Database, Migrations & ORM Models](docs/database.md) · [Authentication, Policies & Security](docs/security.md) · [Roles & Permissions (RBAC)](docs/rbac.md)
 - **Digging Deeper & Testing**: [Console, Queues, Scheduler & Events](docs/digging-deeper.md) · [Plugin Development](docs/plugins.md) · [Testing](docs/testing.md)

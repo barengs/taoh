@@ -1,9 +1,30 @@
+use taoh::auth::Authenticate;
 use taoh::prelude::*;
 
-use crate::http::handlers::spa;
+use crate::http::handlers::{rbac, spa};
+use crate::http::middleware::require_permission;
 
 pub fn routes(route: &mut Router) {
     route.get("/", spa::show);
+
+    route.prefix("/api/rbac").middleware(Authenticate).group(|route| {
+        route.get("/me", rbac::me);
+        route
+            .get("/roles", rbac::roles_index)
+            .middleware(require_permission("roles.view"));
+        route
+            .post("/roles", rbac::roles_store)
+            .middleware(require_permission("roles.manage"));
+        route
+            .get("/permissions", rbac::permissions_index)
+            .middleware(require_permission("roles.view"));
+        route
+            .post("/permissions", rbac::permissions_store)
+            .middleware(require_permission("roles.manage"));
+        route
+            .post("/users/{user}/roles", rbac::sync_user_roles)
+            .middleware(require_permission("users.assign_roles"));
+    });
 
     route.fallback(spa::show);
 }

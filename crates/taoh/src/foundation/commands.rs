@@ -34,6 +34,8 @@ impl ServiceProvider for ConsoleServiceProvider {
         crate::db::register_commands(commands);
         #[cfg(feature = "database")]
         crate::db::register_seed_command(commands);
+        #[cfg(feature = "database")]
+        commands.add::<crate::rbac::RbacList>();
     }
 }
 

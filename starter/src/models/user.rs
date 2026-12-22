@@ -1,6 +1,7 @@
 use taoh::auth::{Authenticatable, RememberToken};
 use taoh::hash::PasswordHash;
 use taoh::model::{Faker, IntoCreate, create, factory, model};
+use taoh::rbac::HasRoles;
 use taoh::time::Timestamp;
 
 #[model]
@@ -33,5 +34,15 @@ impl UserFactory {
 
     pub fn unverified(self) -> Self {
         self.state(|user, _| user.email_verified_at(None::<Timestamp>))
+    }
+}
+
+impl HasRoles for User {
+    fn rbac_model_type() -> &'static str {
+        "User"
+    }
+
+    fn rbac_model_id(&self) -> i64 {
+        self.id as i64
     }
 }

@@ -16,6 +16,7 @@
     - [Database, Migrations & ORM Models](database.md)
 - ## Security
     - [Authentication, Policies & Security](security.md)
+    - [Roles & Permissions (RBAC)](rbac.md)
 - ## Digging Deeper
     - [Console, Queues, Scheduler & Events](digging-deeper.md)
     - [Plugin Development](plugins.md)

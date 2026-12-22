@@ -1,0 +1,1 @@
+taoh::rbac::tables!();

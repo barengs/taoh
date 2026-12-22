@@ -302,3 +302,52 @@ fn copy_dir(src: &Path, dst: &Path) -> io::Result<()> {
 
     Ok(())
 }
+
+
+pub fn scaffold_rbac() -> io::Result<String> {
+    let starter = Path::new(STARTER_DIR);
+    if !starter.is_dir() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("starter template directory not found at {}", starter.display()),
+        ));
+    }
+
+    let files = [
+        "database/migrations/0001_01_01_000004_create_rbac_tables.rs",
+        "src/http/middleware/rbac.rs",
+        "src/http/handlers/rbac.rs",
+        "resources/js/store/slices/rbacSlice.ts",
+        "resources/js/components/Can.tsx",
+        "tests/rbac.rs",
+    ];
+
+    let mut created = Vec::new();
+    let mut skipped = Vec::new();
+
+    for rel in files {
+        let src = starter.join(rel);
+        let dst = PathBuf::from(rel);
+        if dst.exists() {
+            skipped.push(rel);
+            continue;
+        }
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::copy(&src, &dst)?;
+        created.push(rel);
+    }
+
+    let mut out = String::from("RBAC scaffold summary:\n");
+    for rel in &created {
+        out.push_str(&format!("  + created {rel}\n"));
+    }
+    for rel in &skipped {
+        out.push_str(&format!("  = skipped {rel} (already exists)\n"));
+    }
+    out.push_str(
+        "\nNext steps:\n  1. Implement `taoh::rbac::HasRoles` on your `User` model\n  2. Export `pub mod rbac;` in `src/http/middleware/mod.rs` and `src/http/handlers/mod.rs`\n  3. Register `/api/rbac/*` routes in `src/routes/web.rs` and `rbacReducer` in `resources/js/store/index.ts`\n  4. Run `taoh migrate` and `taoh rbac:list`",
+    );
+    Ok(out)
+}
