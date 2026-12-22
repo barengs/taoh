@@ -6,7 +6,7 @@ use std::process::{Command, ExitCode, Stdio};
 
 use clap::{Parser, Subcommand};
 
-use crate::scaffold::DatabaseDriver;
+use crate::scaffold::{DatabaseDriver, TaohSource};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -31,11 +31,14 @@ enum Commands {
         /// Database driver to pre-configure (`postgres`, `mysql`, or `sqlite`)
         #[arg(long, value_enum, default_value_t = DatabaseDriver::Postgres)]
         db: DatabaseDriver,
-        /// Path to the local Taoh framework workspace (defaults to sibling `taoh` workspace)
+        /// Use a local `crates/taoh` path instead of the GitHub repository (for framework contributors)
         #[arg(long)]
         taoh_path: Option<PathBuf>,
+        /// Pin the `taoh` dependency to a specific Git tag (e.g. `v0.2.1`)
+        #[arg(long)]
+        taoh_tag: Option<String>,
     },
-    /// Scaffold built-in RBAC (migration, middleware, and REST API handlers) in an existing Taoh app
+    /// Scaffold built-in RBAC (migration, middleware, REST API, Redux slice, and tests) in an existing Taoh app
     #[command(name = "make:rbac")]
     MakeRbac,
     /// Generate a new Taoh plugin (`src/plugins/<name>.rs` or a standalone crate with `--crate`)
@@ -46,9 +49,12 @@ enum Commands {
         /// Scaffold as an independent distributable Rust crate instead of an in-app plugin
         #[arg(long = "crate")]
         standalone_crate: bool,
-        /// Path to the local `taoh` crate (used with `--crate`)
+        /// Use a local `crates/taoh` path (used with `--crate` for framework contributors)
         #[arg(long)]
         taoh_path: Option<PathBuf>,
+        /// Pin the `taoh` dependency to a specific Git tag (used with `--crate`)
+        #[arg(long)]
+        taoh_tag: Option<String>,
     },
     /// Run the development stack (Rust server + queue worker + Vite Plus)
     Dev,
@@ -64,7 +70,7 @@ enum Commands {
     Check,
     /// Print the Taoh CLI version
     Version,
-    /// Forward any application command (`serve`, `migrate`, `route:list`, `plugins:list`, `list`, `queue:work`, ...)
+    /// Forward any application command (`serve`, `migrate`, `route:list`, `plugins:list`, `rbac:list`, `list`, ...)
     #[command(external_subcommand)]
     App(Vec<OsString>),
 }
@@ -78,26 +84,34 @@ fn main() -> ExitCode {
             println!("Taoh Framework CLI v{VERSION}");
             ExitCode::SUCCESS
         }
-        Some(Commands::New { name, db, taoh_path }) => match scaffold::create_project(&name, db, taoh_path) {
-            Ok(target) => {
-                println!(
-                    "Created Taoh application at {} (database: {})",
-                    target.display(),
-                    db.connection_name()
-                );
-                println!("\nNext steps:");
-                println!("  cd {name}");
-                println!("  npm install");
-                println!("  taoh key:generate");
-                println!("  taoh migrate");
-                println!("  taoh dev");
-                ExitCode::SUCCESS
+        Some(Commands::New {
+            name,
+            db,
+            taoh_path,
+            taoh_tag,
+        }) => {
+            let source = TaohSource::from_args(taoh_path, taoh_tag);
+            match scaffold::create_project(&name, db, &source) {
+                Ok(target) => {
+                    println!(
+                        "Created Taoh application at {} (database: {})",
+                        target.display(),
+                        db.connection_name()
+                    );
+                    println!("\nNext steps:");
+                    println!("  cd {name}");
+                    println!("  npm install");
+                    println!("  taoh key:generate");
+                    println!("  taoh migrate");
+                    println!("  taoh dev");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    ExitCode::FAILURE
+                }
             }
-            Err(error) => {
-                eprintln!("error: {error}");
-                ExitCode::FAILURE
-            }
-        },
+        }
         Some(Commands::MakeRbac) => match scaffold::scaffold_rbac() {
             Ok(summary) => {
                 println!("{summary}");
@@ -112,16 +126,20 @@ fn main() -> ExitCode {
             name,
             standalone_crate,
             taoh_path,
-        }) => match scaffold::create_plugin(&name, standalone_crate, taoh_path) {
-            Ok(summary) => {
-                println!("{summary}");
-                ExitCode::SUCCESS
+            taoh_tag,
+        }) => {
+            let source = TaohSource::from_args(taoh_path, taoh_tag);
+            match scaffold::create_plugin(&name, standalone_crate, &source) {
+                Ok(summary) => {
+                    println!("{summary}");
+                    ExitCode::SUCCESS
+                }
+                Err(error) => {
+                    eprintln!("error: {error}");
+                    ExitCode::FAILURE
+                }
             }
-            Err(error) => {
-                eprintln!("error: {error}");
-                ExitCode::FAILURE
-            }
-        },
+        }
         Some(Commands::Dev) => run_command("npm", &["run", "dev"]),
         Some(Commands::Build) => {
             let frontend = run_command("npm", &["run", "build"]);

@@ -1,11 +1,43 @@
 use std::fs;
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use clap::ValueEnum;
 
-const WORKSPACE_TAOH_CRATE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../taoh");
-const STARTER_DIR: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../starter");
+include!(concat!(env!("OUT_DIR"), "/embedded_starter.rs"));
+
+const DEFAULT_GIT_REPO: &str = "https://github.com/barengs/taoh.git";
+const DEFAULT_GIT_BRANCH: &str = "main";
+
+#[derive(Clone, Debug)]
+pub enum TaohSource {
+    LocalPath(PathBuf),
+    GitTag(String),
+    GitBranch(String),
+}
+
+impl TaohSource {
+    pub fn from_args(taoh_path: Option<PathBuf>, taoh_tag: Option<String>) -> Self {
+        if let Some(path) = taoh_path {
+            let resolved = fs::canonicalize(&path).unwrap_or(path);
+            return Self::LocalPath(resolved);
+        }
+
+        if let Some(tag) = taoh_tag {
+            return Self::GitTag(tag);
+        }
+
+        Self::GitBranch(DEFAULT_GIT_BRANCH.to_owned())
+    }
+
+    pub fn cargo_dep_spec(&self) -> String {
+        match self {
+            Self::LocalPath(path) => format!("path = \"{}\"", path.display()),
+            Self::GitTag(tag) => format!("git = \"{DEFAULT_GIT_REPO}\", tag = \"{tag}\""),
+            Self::GitBranch(branch) => format!("git = \"{DEFAULT_GIT_REPO}\", branch = \"{branch}\""),
+        }
+    }
+}
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 pub enum DatabaseDriver {
@@ -41,7 +73,7 @@ impl DatabaseDriver {
     }
 }
 
-pub fn create_project(name: &str, db: DatabaseDriver, taoh_path: Option<PathBuf>) -> io::Result<PathBuf> {
+pub fn create_project(name: &str, db: DatabaseDriver, source: &TaohSource) -> io::Result<PathBuf> {
     validate_name(name)?;
 
     let target = PathBuf::from(name);
@@ -52,23 +84,20 @@ pub fn create_project(name: &str, db: DatabaseDriver, taoh_path: Option<PathBuf>
         ));
     }
 
-    let starter = Path::new(STARTER_DIR);
-    if !starter.is_dir() {
-        return Err(io::Error::new(
-            io::ErrorKind::NotFound,
-            format!("starter template directory not found at {}", starter.display()),
-        ));
+    fs::create_dir_all(&target)?;
+
+    for (rel_path, bytes) in EMBEDDED_STARTER {
+        let dst = target.join(rel_path);
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&dst, bytes)?;
     }
-
-    copy_dir(starter, &target)?;
-
-    let taoh_dep = taoh_path.unwrap_or_else(|| PathBuf::from(WORKSPACE_TAOH_CRATE));
-    let taoh_dep = fs::canonicalize(&taoh_dep).unwrap_or(taoh_dep);
 
     let cargo_path = target.join("Cargo.toml");
     let cargo = fs::read_to_string(&cargo_path)?
         .replace("name = \"taoh-starter\"", &format!("name = \"{name}\""))
-        .replace("path = \"../crates/taoh\"", &format!("path = \"{}\"", taoh_dep.display()))
+        .replace("path = \"../crates/taoh\"", &source.cargo_dep_spec())
         .replace("\"database-postgres\"", &format!("\"{}\"", db.cargo_feature()));
     fs::write(&cargo_path, cargo)?;
 
@@ -116,7 +145,7 @@ fn database(env: &Env) -> Database {{
     Ok(target)
 }
 
-pub fn create_plugin(name: &str, standalone_crate: bool, taoh_path: Option<PathBuf>) -> io::Result<String> {
+pub fn create_plugin(name: &str, standalone_crate: bool, source: &TaohSource) -> io::Result<String> {
     validate_name(name)?;
 
     let slug = name.replace('_', "-").to_ascii_lowercase();
@@ -134,9 +163,6 @@ pub fn create_plugin(name: &str, standalone_crate: bool, taoh_path: Option<PathB
             ));
         }
 
-        let taoh_dep = taoh_path.unwrap_or_else(|| PathBuf::from(WORKSPACE_TAOH_CRATE));
-        let taoh_dep = fs::canonicalize(&taoh_dep).unwrap_or(taoh_dep);
-
         fs::create_dir_all(target.join("src"))?;
         fs::write(
             target.join("Cargo.toml"),
@@ -150,9 +176,9 @@ rust-version = "1.99"
 [dependencies]
 serde = {{ version = "1", features = ["derive"] }}
 serde_json = "1"
-taoh = {{ path = "{}" }}
+taoh = {{ {} }}
 "#,
-                taoh_dep.display()
+                source.cargo_dep_spec()
             ),
         )?;
         fs::write(
@@ -199,6 +225,52 @@ taoh = {{ path = "{}" }}
         "Created plugin `{struct_name}` at {}\n\nNext steps:\n  1. Ensure `pub mod plugins;` is declared in `src/lib.rs`\n  2. Register `.with_plugin(crate::plugins::{struct_name})` in `src/app.rs`\n  3. Verify with `taoh plugins:list` and `GET /api/plugins/{slug}`",
         file_path.display()
     ))
+}
+
+pub fn scaffold_rbac() -> io::Result<String> {
+    let files = [
+        "database/migrations/0001_01_01_000004_create_rbac_tables.rs",
+        "src/http/middleware/rbac.rs",
+        "src/http/handlers/rbac.rs",
+        "resources/js/store/slices/rbacSlice.ts",
+        "resources/js/components/Can.tsx",
+        "tests/rbac.rs",
+    ];
+
+    let mut created = Vec::new();
+    let mut skipped = Vec::new();
+
+    for rel in files {
+        let Some((_, bytes)) = EMBEDDED_STARTER.iter().find(|(path, _)| *path == rel) else {
+            return Err(io::Error::new(
+                io::ErrorKind::NotFound,
+                format!("embedded template file `{rel}` not found"),
+            ));
+        };
+
+        let dst = PathBuf::from(rel);
+        if dst.exists() {
+            skipped.push(rel);
+            continue;
+        }
+        if let Some(parent) = dst.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        fs::write(&dst, bytes)?;
+        created.push(rel);
+    }
+
+    let mut out = String::from("RBAC scaffold summary:\n");
+    for rel in &created {
+        out.push_str(&format!("  + created {rel}\n"));
+    }
+    for rel in &skipped {
+        out.push_str(&format!("  = skipped {rel} (already exists)\n"));
+    }
+    out.push_str(
+        "\nNext steps:\n  1. Implement `taoh::rbac::HasRoles` on your `User` model\n  2. Export `pub mod rbac;` in `src/http/middleware/mod.rs` and `src/http/handlers/mod.rs`\n  3. Register `/api/rbac/*` routes in `src/routes/web.rs` and `rbacReducer` in `resources/js/store/index.ts`\n  4. Run `taoh migrate` and `taoh rbac:list`",
+    );
+    Ok(out)
 }
 
 fn plugin_source(slug: &str, display_name: &str, struct_name: &str) -> String {
@@ -277,77 +349,4 @@ fn to_title_case(slug: &str) -> String {
         })
         .collect::<Vec<_>>()
         .join(" ")
-}
-
-fn copy_dir(src: &Path, dst: &Path) -> io::Result<()> {
-    fs::create_dir_all(dst)?;
-
-    for entry in fs::read_dir(src)? {
-        let entry = entry?;
-        let file_name = entry.file_name();
-        let name = file_name.to_string_lossy();
-        if matches!(name.as_ref(), "node_modules" | "target" | ".git") {
-            continue;
-        }
-
-        let src_path = entry.path();
-        let dst_path = dst.join(&file_name);
-
-        if entry.file_type()?.is_dir() {
-            copy_dir(&src_path, &dst_path)?;
-        } else {
-            fs::copy(&src_path, &dst_path)?;
-        }
-    }
-
-    Ok(())
-}
-
-
-pub fn scaffold_rbac() -> io::Result<String> {
-    let starter = Path::new(STARTER_DIR);
-    if !starter.is_dir() {
-        return Err(io::Error::new(
-            io::ErrorKind::NotFound,
-            format!("starter template directory not found at {}", starter.display()),
-        ));
-    }
-
-    let files = [
-        "database/migrations/0001_01_01_000004_create_rbac_tables.rs",
-        "src/http/middleware/rbac.rs",
-        "src/http/handlers/rbac.rs",
-        "resources/js/store/slices/rbacSlice.ts",
-        "resources/js/components/Can.tsx",
-        "tests/rbac.rs",
-    ];
-
-    let mut created = Vec::new();
-    let mut skipped = Vec::new();
-
-    for rel in files {
-        let src = starter.join(rel);
-        let dst = PathBuf::from(rel);
-        if dst.exists() {
-            skipped.push(rel);
-            continue;
-        }
-        if let Some(parent) = dst.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        fs::copy(&src, &dst)?;
-        created.push(rel);
-    }
-
-    let mut out = String::from("RBAC scaffold summary:\n");
-    for rel in &created {
-        out.push_str(&format!("  + created {rel}\n"));
-    }
-    for rel in &skipped {
-        out.push_str(&format!("  = skipped {rel} (already exists)\n"));
-    }
-    out.push_str(
-        "\nNext steps:\n  1. Implement `taoh::rbac::HasRoles` on your `User` model\n  2. Export `pub mod rbac;` in `src/http/middleware/mod.rs` and `src/http/handlers/mod.rs`\n  3. Register `/api/rbac/*` routes in `src/routes/web.rs` and `rbacReducer` in `resources/js/store/index.ts`\n  4. Run `taoh migrate` and `taoh rbac:list`",
-    );
-    Ok(out)
 }
