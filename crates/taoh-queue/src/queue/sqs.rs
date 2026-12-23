@@ -51,7 +51,7 @@ const MAX_MESSAGE: usize = 1024 * 1024;
 /// The most messages SQS takes in one batch.
 const MAX_BATCH: usize = 10;
 
-const OVERFLOW_PREFIX: &str = "laravel:sqs-payloads:";
+const OVERFLOW_PREFIX: &str = "taoh:sqs-payloads:";
 
 const OVERFLOW_TTL: Duration = Duration::from_secs(14 * 24 * 60 * 60);
 

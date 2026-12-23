@@ -491,8 +491,8 @@ impl Errors {
     fn new(id: JobId, max: u32) -> Self {
         Self {
             max,
-            count: format!("laravel:job-errors:{id}"),
-            running: format!("laravel:job-running:{id}"),
+            count: format!("taoh:job-errors:{id}"),
+            running: format!("taoh:job-running:{id}"),
         }
     }
 

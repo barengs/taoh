@@ -170,7 +170,7 @@ pub(crate) fn expand(user: DeriveInput) -> syn::Result<TokenStream> {
         let span = password.ty.span();
         (
             quote_spanned!(span=> ::taoh::auth::__private::PasswordField::password(&self.#field)),
-            quote_spanned!(span=> ::taoh::auth::__private::PasswordField::set_password(&mut self.#field, __laravel_password)),
+            quote_spanned!(span=> ::taoh::auth::__private::PasswordField::set_password(&mut self.#field, __taoh_password)),
         )
     };
     let (remember_token, set_remember_token) = {
@@ -179,7 +179,7 @@ pub(crate) fn expand(user: DeriveInput) -> syn::Result<TokenStream> {
         (
             quote_spanned!(span=> ::taoh::auth::__private::RememberTokenField::remember_token(&self.#field)),
             quote_spanned!(span=>
-                ::taoh::auth::__private::RememberTokenField::set_remember_token(&mut self.#field, __laravel_token)
+                ::taoh::auth::__private::RememberTokenField::set_remember_token(&mut self.#field, __taoh_token)
             ),
         )
     };
@@ -210,11 +210,11 @@ pub(crate) fn expand(user: DeriveInput) -> syn::Result<TokenStream> {
             const USERNAME: ::std::option::Option<&'static str> = #username;
             const EMAIL: ::std::option::Option<&'static str> = #email;
 
-            fn set_password(&mut self, __laravel_password: ::taoh::hash::PasswordHash) {
+            fn set_password(&mut self, __taoh_password: ::taoh::hash::PasswordHash) {
                 #set_password
             }
 
-            fn set_remember_token(&mut self, __laravel_token: ::std::string::String) {
+            fn set_remember_token(&mut self, __taoh_token: ::std::string::String) {
                 #set_remember_token
             }
         }
@@ -244,7 +244,7 @@ pub(crate) fn expand_must_verify_email(user: DeriveInput) -> syn::Result<TokenSt
         ::taoh::auth::__private::EmailVerifiedField::verified(&self.#verified_field)
     );
     let verify = quote_spanned!(verified_at.ty.span()=>
-        ::taoh::auth::__private::EmailVerifiedField::verify(&mut __laravel_user.#verified_field)
+        ::taoh::auth::__private::EmailVerifiedField::verify(&mut __taoh_user.#verified_field)
     );
 
     Ok(quote! {
@@ -265,14 +265,14 @@ pub(crate) fn expand_must_verify_email(user: DeriveInput) -> syn::Result<TokenSt
         ::taoh::__inventory::submit! {
             ::taoh::auth::__VerifiedUser {
                 user: ::core::any::TypeId::of::<#name>,
-                verified: |__laravel_user| {
+                verified: |__taoh_user| {
                     ::core::option::Option::is_some_and(
-                        <dyn ::core::any::Any>::downcast_ref::<#name>(__laravel_user),
+                        <dyn ::core::any::Any>::downcast_ref::<#name>(__taoh_user),
                         <#name as ::taoh::auth::MustVerifyEmail>::has_verified_email,
                     )
                 },
-                verify: |__laravel_user| {
-                    if let ::core::option::Option::Some(__laravel_user) = <dyn ::core::any::Any>::downcast_mut::<#name>(__laravel_user) {
+                verify: |__taoh_user| {
+                    if let ::core::option::Option::Some(__taoh_user) = <dyn ::core::any::Any>::downcast_mut::<#name>(__taoh_user) {
                         #verify
                     }
                 },

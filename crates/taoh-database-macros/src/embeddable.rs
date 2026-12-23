@@ -49,15 +49,15 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     let first = idents[0];
     let getters: Vec<_> = idents
         .iter()
-        .map(|ident| format_ident!("__laravel_get_{}", ident.unraw()))
+        .map(|ident| format_ident!("__taoh_get_{}", ident.unraw()))
         .collect();
     let setters: Vec<_> = idents
         .iter()
-        .map(|ident| format_ident!("__laravel_get_mut_{}", ident.unraw()))
+        .map(|ident| format_ident!("__taoh_get_mut_{}", ident.unraw()))
         .collect();
     let values: Vec<_> = idents
         .iter()
-        .map(|ident| format_ident!("__laravel_value_{}", ident.unraw()))
+        .map(|ident| format_ident!("__taoh_value_{}", ident.unraw()))
         .collect();
     let required = types.iter().map(|ty| syntax::option_inner(ty).is_none());
     let column_fields = fields.named.iter().zip(&names).map(|(field, column)| {
@@ -86,8 +86,8 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
         impl<M> ::core::marker::Copy for #columns<M> {}
 
         impl<M> ::core::fmt::Debug for #columns<M> {
-            fn fmt(&self, __laravel_formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                __laravel_formatter
+            fn fmt(&self, __taoh_formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                __taoh_formatter
                     .debug_struct(::core::stringify!(#columns))
                     #(.field(#names, &self.#idents))*
                     .finish()
@@ -138,11 +138,11 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             const __NAMES: &'static [&'static str] = &[#(#names),*];
 
             fn __decode(
-                __laravel_row: &::taoh::db::Row,
-                __laravel_names: &'static [&'static str],
+                __taoh_row: &::taoh::db::Row,
+                __taoh_names: &'static [&'static str],
             ) -> ::taoh::Result<Self> {
                 ::core::result::Result::Ok(Self {
-                    #(#idents: __laravel_row.try_get::<#types>(__laravel_names[#indexes])?,)*
+                    #(#idents: __taoh_row.try_get::<#types>(__taoh_names[#indexes])?,)*
                 })
             }
         }

@@ -120,12 +120,12 @@ pub(crate) fn expand_update(input: TokenStream) -> syn::Result<TokenStream> {
     let mut values = Vec::new();
     let mut calls = Vec::new();
     if let Some(Rest::Fill(rest)) = &literal.rest {
-        let local = Ident::new("__laravel_fill", Span::mixed_site());
+        let local = Ident::new("__taoh_fill", Span::mixed_site());
         values.push(quote!(let #local = #rest;));
         calls.push(quote!(.fill(#local)));
     }
     for (index, Field { ident, value }) in literal.fields.iter().enumerate() {
-        let local = Ident::new(&format!("__laravel_{index}"), Span::mixed_site());
+        let local = Ident::new(&format!("__taoh_{index}"), Span::mixed_site());
         let value = match value {
             Value::Expr(value) => column_value(value),
             Value::Shorthand => quote!(#ident),

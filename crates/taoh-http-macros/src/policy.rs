@@ -58,8 +58,8 @@ pub(crate) fn expand(mut input: ItemImpl) -> syn::Result<TokenStream> {
         quote! {
             #[doc(hidden)]
             #[allow(dead_code, reason = "the function only checks that the policy's futures are `Send`")]
-            fn __laravel_policy_futures_are_send() {
-                fn __laravel_send<T: ::core::marker::Send>(_: T) {}
+            fn __taoh_policy_futures_are_send() {
+                fn __taoh_send<T: ::core::marker::Send>(_: T) {}
                 #(#send_checks)*
             }
         }
@@ -165,14 +165,14 @@ fn run_before(method: &mut ImplItemFn, ability: &Ability, before: &Before) {
     let name = before.takes_ability.then(|| quote!(, #name));
     let decide = |user: &Ident| {
         quote! {
-            if let ::core::option::Option::Some(__laravel_allowed) = Self::before(#user #name) {
-                return ::taoh::auth::Decision::__before(__laravel_allowed);
+            if let ::core::option::Option::Some(__taoh_allowed) = Self::before(#user #name) {
+                return ::taoh::auth::Decision::__before(__taoh_allowed);
             }
         }
     };
 
     let check = if ability.guest {
-        let some = Ident::new("__laravel_user", Span::mixed_site());
+        let some = Ident::new("__taoh_user", Span::mixed_site());
         let decide = decide(&some);
         quote! {
             if let ::core::option::Option::Some(#some) = #user {
@@ -202,7 +202,7 @@ fn user_binding(method: &mut ImplItemFn) -> Ident {
         return binding.ident.clone();
     }
 
-    let user = Ident::new("__laravel_user", Span::mixed_site());
+    let user = Ident::new("__taoh_user", Span::mixed_site());
     let original = std::mem::replace(&mut **pat, syn::parse_quote!(#user));
     let statements = &method.block.stmts;
     method.block = syn::parse_quote!({
@@ -218,7 +218,7 @@ fn user_binding(method: &mut ImplItemFn) -> Ident {
 fn send_check(method: &ImplItemFn) -> TokenStream {
     let name = &method.sig.ident;
     let arguments: Vec<_> = (0..method.sig.inputs.len())
-        .map(|index| format_ident!("__laravel_argument_{index}"))
+        .map(|index| format_ident!("__taoh_argument_{index}"))
         .collect();
     let types = method.sig.inputs.iter().map(|input| match input {
         FnArg::Typed(argument) => argument.ty.to_token_stream(),
@@ -226,6 +226,6 @@ fn send_check(method: &ImplItemFn) -> TokenStream {
     });
 
     quote_spanned! {name.span()=>
-        let _ = |#(#arguments: #types),*| __laravel_send(Self::#name(#(#arguments),*));
+        let _ = |#(#arguments: #types),*| __taoh_send(Self::#name(#(#arguments),*));
     }
 }

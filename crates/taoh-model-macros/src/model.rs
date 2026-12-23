@@ -255,7 +255,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             quote_spanned!(ty.span()=> ::taoh::model::Field::<Self> {
                 name: #name,
                 field: #field,
-                value: |__laravel_model| ::taoh::model::__value::<#ty>(&__laravel_model.#ident),
+                value: |__taoh_model| ::taoh::model::__value::<#ty>(&__taoh_model.#ident),
                 required: #required,
                 relations: &[#(#relations),*],
             })
@@ -291,11 +291,11 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
         .map(|column| &column.ident);
     let decoded = columns
         .iter()
-        .map(|Column { ident, ty, name, .. }| quote_spanned!(ty.span()=> #ident: __laravel_row.try_get::<#ty>(#name)?))
+        .map(|Column { ident, ty, name, .. }| quote_spanned!(ty.span()=> #ident: __taoh_row.try_get::<#ty>(#name)?))
         .chain(embeds.iter().map(|embed| {
             let Embed { ident, ty, .. } = embed;
             let names = embed.names();
-            quote_spanned!(ty.span()=> #ident: <#ty as ::taoh::model::Embed>::__decode(__laravel_row, Self::#names)?)
+            quote_spanned!(ty.span()=> #ident: <#ty as ::taoh::model::Embed>::__decode(__taoh_row, Self::#names)?)
         }))
         .chain(relations.iter().map(|relation| relation.unloaded(name)))
         .chain([quote!(__connection: ::core::default::Default::default())]);
@@ -373,7 +373,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
     let lookup = (!relations.is_empty()).then(|| {
         quote! {
             fn __relation(
-                __laravel_method: ::core::any::TypeId,
+                __taoh_method: ::core::any::TypeId,
             ) -> ::core::option::Option<&'static dyn ::core::any::Any> {
                 #(#lookups)*
                 ::core::option::Option::None
@@ -383,8 +383,8 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
     let inverse = (!inverse_lookups.is_empty()).then(|| {
         quote! {
             fn __inverse(
-                __laravel_parent: ::core::any::TypeId,
-                __laravel_column: &str,
+                __taoh_parent: ::core::any::TypeId,
+                __taoh_column: &str,
             ) -> ::core::option::Option<&'static dyn ::core::any::Any> {
                 #(#inverse_lookups)*
                 ::core::option::Option::None
@@ -477,8 +477,8 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
     .map(|(ty, key)| {
         quote! {
             impl<__LaravelValues> ::taoh::model::IntoKeys<#name, __LaravelValues> for #ty {
-                fn __push_keys(self, __laravel_keys: &mut ::taoh::model::JoinRows<#name>) {
-                    __laravel_keys.push(#key);
+                fn __push_keys(self, __taoh_keys: &mut ::taoh::model::JoinRows<#name>) {
+                    __taoh_keys.push(#key);
                 }
             }
         }
@@ -490,7 +490,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
         .zip(&field_names)
         .map(|(Column { ident, ty, .. }, field)| {
             quote_spanned! {ty.span()=>
-                ::core::option::Option::Some(#field) => (&#route_field::Field(Self::#ident)).condition(#field, __laravel_param),
+                ::core::option::Option::Some(#field) => (&#route_field::Field(Self::#ident)).condition(#field, __taoh_param),
             }
         });
     let route_key_field = route_key_ident.unraw().to_string();
@@ -514,8 +514,8 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
                 ::taoh::model::Column::__new(
                     #table,
                     #name,
-                    |__laravel_model| &__laravel_model.#ident,
-                    |__laravel_model| &mut __laravel_model.#ident,
+                    |__taoh_model| &__taoh_model.#ident,
+                    |__taoh_model| &mut __taoh_model.#ident,
                 );
         }
     });
@@ -538,12 +538,12 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             impl ::taoh::model::__Embed<#name> for #embedded {
                 type Value = #ty;
 
-                fn get(__laravel_model: &#name) -> &#ty {
-                    &__laravel_model.#ident
+                fn get(__taoh_model: &#name) -> &#ty {
+                    &__taoh_model.#ident
                 }
 
-                fn get_mut(__laravel_model: &mut #name) -> &mut #ty {
-                    &mut __laravel_model.#ident
+                fn get_mut(__taoh_model: &mut #name) -> &mut #ty {
+                    &mut __taoh_model.#ident
                 }
             }
         };
@@ -582,10 +582,10 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
                 columns: #fields_meta,
                 created_at: #created_at,
                 updated_at: #updated_at,
-                keep_ciphertexts: |__laravel_model, __laravel_before| {
+                keep_ciphertexts: |__taoh_model, __taoh_before| {
                     #(::taoh::crypt::__KeepCiphertext::__keep(
-                        &mut __laravel_model.#encrypted,
-                        &__laravel_before.#encrypted,
+                        &mut __taoh_model.#encrypted,
+                        &__taoh_before.#encrypted,
                     );)*
                 },
             };
@@ -604,12 +604,12 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
 
             fn __replicate(
                 &self,
-                __laravel_values: &mut ::taoh::model::Assignments<Self>,
-                __laravel_except: &[&str],
+                __taoh_values: &mut ::taoh::model::Assignments<Self>,
+                __taoh_except: &[&str],
             ) {
                 #(
-                    if !__laravel_except.contains(&#replicated_names) {
-                        __laravel_values.__set(Self::#replicated, ::core::clone::Clone::clone(&self.#replicated));
+                    if !__taoh_except.contains(&#replicated_names) {
+                        __taoh_values.__set(Self::#replicated, ::core::clone::Clone::clone(&self.#replicated));
                     }
                 )*
             }
@@ -624,12 +624,12 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
         #(#into_keys)*
 
         impl ::taoh::db::FromRow for #name {
-            fn from_row(__laravel_row: &::taoh::db::Row) -> #result<Self> {
+            fn from_row(__taoh_row: &::taoh::db::Row) -> #result<Self> {
                 ::core::result::Result::Ok(Self { #(#decoded),* })
             }
 
-            fn __read_from(&mut self, __laravel_connection: &::std::sync::Arc<str>) {
-                self.__connection = ::taoh::model::__Connection::__read_from(__laravel_connection);
+            fn __read_from(&mut self, __taoh_connection: &::std::sync::Arc<str>) {
+                self.__connection = ::taoh::model::__Connection::__read_from(__taoh_connection);
             }
         }
 
@@ -833,18 +833,18 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             /// If the row is gone, this fails with `ModelNotFound` and leaves the model as it was.
             #[track_caller]
             #vis fn refresh(&mut self) -> #future<Output = #result<()>> + #send + '_ {
-                let __laravel_fresh = ::taoh::model::__refresh(self, &|__laravel_query| {
+                let __taoh_fresh = ::taoh::model::__refresh(self, &|__taoh_query| {
                     #(
-                        let __laravel_query = if self.#relation_idents.is_loaded() {
-                            __laravel_query.with(Self::#relation_idents)
+                        let __taoh_query = if self.#relation_idents.is_loaded() {
+                            __taoh_query.with(Self::#relation_idents)
                         } else {
-                            __laravel_query
+                            __taoh_query
                         };
                     )*
-                    __laravel_query
+                    __taoh_query
                 });
                 async move {
-                    *self = __laravel_fresh.await?;
+                    *self = __taoh_fresh.await?;
                     ::core::result::Result::Ok(())
                 }
             }
@@ -858,11 +858,11 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
                 &mut self,
                 values: ::taoh::db::Values,
             ) -> #future<Output = #result<()>> + #send + '_ {
-                let __laravel_write = ::taoh::model::__update_values(self, values);
-                let __laravel_refresh = self.refresh();
+                let __taoh_write = ::taoh::model::__update_values(self, values);
+                let __taoh_refresh = self.refresh();
                 async move {
-                    __laravel_write.await?;
-                    __laravel_refresh.await
+                    __taoh_write.await?;
+                    __taoh_refresh.await
                 }
             }
 
@@ -963,16 +963,16 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
 
             fn __to_route_field(
                 &self,
-                __laravel_field: ::core::option::Option<&str>,
+                __taoh_field: ::core::option::Option<&str>,
             ) -> ::core::result::Result<::std::string::String, ::std::string::String> {
                 use #route_field::{Routable as _, Unroutable as _};
 
-                let ::core::option::Option::Some(__laravel_field) = __laravel_field else {
+                let ::core::option::Option::Some(__taoh_field) = __taoh_field else {
                     return ::core::result::Result::Ok(::taoh::url::RouteParam::to_route_param(self));
                 };
-                match __laravel_field {
+                match __taoh_field {
                     #(#field_params)*
-                    _ => ::core::result::Result::Err(#route_field::unknown::<Self>(__laravel_field)),
+                    _ => ::core::result::Result::Err(#route_field::unknown::<Self>(__taoh_field)),
                 }
             }
         }
@@ -981,28 +981,28 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             const PARAMETER: &'static str = #parameter;
             type Key = #route_key_ty;
 
-            fn find(__laravel_key: #route_key_ty) -> #future<Output = #result<::core::option::Option<Self>>> + #send {
-                ::taoh::model::__find_by_route_key(__laravel_key)
+            fn find(__taoh_key: #route_key_ty) -> #future<Output = #result<::core::option::Option<Self>>> + #send {
+                ::taoh::model::__find_by_route_key(__taoh_key)
             }
 
             fn __find_in_route<'a>(
-                __laravel_param: &'a ::taoh::routing::__Parameter,
-                __laravel_parents: &'a [::taoh::routing::__Parameter],
+                __taoh_param: &'a ::taoh::routing::__Parameter,
+                __taoh_parents: &'a [::taoh::routing::__Parameter],
             ) -> #future<Output = #result<::core::option::Option<Self>>> + #send + 'a {
                 use #route_field::{Routable as _, Unroutable as _};
 
-                let __laravel_condition = match __laravel_param.field.as_deref() {
+                let __taoh_condition = match __taoh_param.field.as_deref() {
                     ::core::option::Option::None => {
-                        (&#route_field::Field(Self::#route_key_ident)).condition(#route_key_field, __laravel_param)
+                        (&#route_field::Field(Self::#route_key_ident)).condition(#route_key_field, __taoh_param)
                     }
                     #(#field_conditions)*
-                    ::core::option::Option::Some(__laravel_field) => ::core::result::Result::Err(::taoh::abort_with(
+                    ::core::option::Option::Some(__taoh_field) => ::core::result::Result::Err(::taoh::abort_with(
                         500,
-                        #route_field::unknown::<Self>(__laravel_field),
+                        #route_field::unknown::<Self>(__taoh_field),
                     )),
                 };
 
-                ::taoh::model::__find_in_route::<Self>(__laravel_condition, __laravel_param, __laravel_parents)
+                ::taoh::model::__find_in_route::<Self>(__taoh_condition, __taoh_param, __taoh_parents)
             }
         }
 
@@ -1020,10 +1020,10 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             type Rejection = ::taoh::Error;
 
             fn from_request_parts(
-                __laravel_parts: &mut ::taoh::axum::http::request::Parts,
+                __taoh_parts: &mut ::taoh::axum::http::request::Parts,
                 _: &S,
             ) -> #future<Output = #result<Self>> + #send {
-                ::taoh::model::__bind::<Self>(__laravel_parts)
+                ::taoh::model::__bind::<Self>(__taoh_parts)
             }
         }
     })
@@ -1147,8 +1147,8 @@ fn builders(
     let debug = |builder: TokenStream| {
         quote! {
             impl ::core::fmt::Debug for #builder {
-                fn fmt(&self, __laravel_formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                    ::core::fmt::Debug::fmt(&self.0, __laravel_formatter)
+                fn fmt(&self, __taoh_formatter: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    ::core::fmt::Debug::fmt(&self.0, __taoh_formatter)
                 }
             }
         }
@@ -1203,14 +1203,14 @@ fn builders(
         }
 
         impl ::core::convert::From<#model::CreateBuilder<#name>> for #create {
-            fn from(__laravel_create: #model::CreateBuilder<#name>) -> Self {
-                Self(__laravel_create)
+            fn from(__taoh_create: #model::CreateBuilder<#name>) -> Self {
+                Self(__taoh_create)
             }
         }
 
         impl ::core::convert::From<#create> for #model::CreateBuilder<#name> {
-            fn from(__laravel_create: #create) -> Self {
-                __laravel_create.0
+            fn from(__taoh_create: #create) -> Self {
+                __taoh_create.0
             }
         }
 
@@ -1345,8 +1345,8 @@ fn builders(
         }
 
         impl ::core::convert::From<#model::MassUpdateBuilder<#name>> for #mass_update {
-            fn from(__laravel_update: #model::MassUpdateBuilder<#name>) -> Self {
-                Self(__laravel_update)
+            fn from(__taoh_update: #model::MassUpdateBuilder<#name>) -> Self {
+                Self(__taoh_update)
             }
         }
 
@@ -1589,7 +1589,7 @@ fn stamp(columns: &[Column], field: &str) -> TokenStream {
         Some(Column { ident, ty, name, .. }) => quote_spanned! {ty.span()=>
             ::core::option::Option::Some(::taoh::model::Stamp::<Self> {
                 name: #name,
-                set: |__laravel_model, __laravel_now| __laravel_model.#ident = ::taoh::model::__stamp(__laravel_now),
+                set: |__taoh_model, __taoh_now| __taoh_model.#ident = ::taoh::model::__stamp(__taoh_now),
             })
         },
         None => quote!(::core::option::Option::None),

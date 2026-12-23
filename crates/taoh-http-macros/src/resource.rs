@@ -123,12 +123,12 @@ fn found_actions(module: &[&Ident]) -> TokenStream {
                 #[allow(unused_imports)]
                 use ::taoh::routing::{__AddAction as _, __SkipAction as _};
 
-                let __laravel_resource = ::taoh::routing::Resource::new();
+                let __taoh_resource = ::taoh::routing::Resource::new();
                 #(
-                    let __laravel_resource = (&::taoh::routing::__Probe(#names))
-                        .__action(__laravel_resource, ::taoh::routing::Action::#variants);
+                    let __taoh_resource = (&::taoh::routing::__Probe(#names))
+                        .__action(__taoh_resource, ::taoh::routing::Action::#variants);
                 )*
-                __laravel_resource
+                __taoh_resource
             }
         }
     }

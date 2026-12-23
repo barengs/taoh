@@ -90,9 +90,9 @@ fn expand_function(function: ItemFn, contracts: &[Type], lifetime: Lifetime) -> 
     // The attribute's hygiene at the return type, where rustc reports the mismatch without suggesting an edit...
     let output = Span::call_site().located_at(syntax::output_span(signature));
     let build = quote_spanned! {output=>
-        let __laravel_service = #name(#(#dependencies),*).await;
-        let __laravel_service: ::taoh::Result<_> = __laravel_service;
-        __laravel_service
+        let __taoh_service = #name(#(#dependencies),*).await;
+        let __taoh_service: ::taoh::Result<_> = __taoh_service;
+        __taoh_service
     };
     let register = register(build, contracts, lifetime);
 
@@ -102,7 +102,7 @@ fn expand_function(function: ItemFn, contracts: &[Type], lifetime: Lifetime) -> 
             ::taoh::container::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name_of_val(&#name),
-                register: |__laravel_app| { #register },
+                register: |__taoh_app| { #register },
             }
         }
     })
@@ -152,7 +152,7 @@ fn expand_struct(mut item: ItemStruct, contracts: &[Type], lifetime: Lifetime) -
             ::taoh::container::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name::<#name>(),
-                register: |__laravel_app| { #register },
+                register: |__taoh_app| { #register },
             }
         }
     })
@@ -185,18 +185,18 @@ fn field_value(field: &mut syn::Field) -> syn::Result<TokenStream> {
 }
 
 fn dependency(ty: &Type) -> TokenStream {
-    quote_spanned!(ty.span()=> <#ty as ::taoh::container::__Dependency>::resolve(&__laravel_container).await?)
+    quote_spanned!(ty.span()=> <#ty as ::taoh::container::__Dependency>::resolve(&__taoh_container).await?)
 }
 
 fn register(build: TokenStream, contracts: &[Type], lifetime: Lifetime) -> TokenStream {
     let transient = matches!(lifetime, Lifetime::Transient);
     let contracts = contracts.iter().map(
-        |contract| quote_spanned!(contract.span()=> .__contract::<#contract>(|__laravel_service| __laravel_service)),
+        |contract| quote_spanned!(contract.span()=> .__contract::<#contract>(|__taoh_service| __taoh_service)),
     );
 
     quote! {
-        __laravel_app.__service(
-            |__laravel_container: ::taoh::container::Container| async move { #build },
+        __taoh_app.__service(
+            |__taoh_container: ::taoh::container::Container| async move { #build },
             #transient,
         )
             #(#contracts)*;
@@ -237,7 +237,7 @@ mod tests {
         let input = "async fn stripe(mailer: Inject<Mailer>) -> Stripe { todo!() }";
         let output = singleton(TokenStream::new(), input).unwrap();
 
-        let mut columns = syntax::columns(output, "__laravel_service");
+        let mut columns = syntax::columns(output, "__taoh_service");
         columns.dedup();
         assert_eq!(columns, [input.find("Stripe").unwrap()]);
     }

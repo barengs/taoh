@@ -283,7 +283,7 @@ pub struct Deliver {
 crate::queue::__queueable::serde_queueable!(Deliver);
 
 impl Job for Deliver {
-    const NAME: &'static str = "laravel.sms.deliver.v1";
+    const NAME: &'static str = "taoh.sms.deliver.v1";
 
     fn options() -> JobOptions {
         delivery::options()

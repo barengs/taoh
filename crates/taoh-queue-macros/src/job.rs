@@ -184,8 +184,8 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
             Ok::<_, syn::Error>(quote! {
                 async fn failed(
                     self,
-                    __laravel_error: &::taoh::Error,
-                    __laravel_attempt: &::taoh::queue::Attempt,
+                    __taoh_error: &::taoh::Error,
+                    __taoh_attempt: &::taoh::queue::Attempt,
                 ) -> ::taoh::Result<()> {
                     #call
                 }
@@ -221,7 +221,7 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
             #debounce_id
             #unique_id
 
-            async fn handle(self, __laravel_attempt: &::taoh::queue::Attempt) -> ::taoh::Result<()> {
+            async fn handle(self, __taoh_attempt: &::taoh::queue::Attempt) -> ::taoh::Result<()> {
                 #handle
             }
 
@@ -258,11 +258,11 @@ fn middleware(ty: &Type, implementation: &ItemImpl) -> syn::Result<Option<TokenS
         return Ok(None);
     };
     let output = syntax::output_span(&method.sig);
-    let group = quote_spanned! {output=> ::taoh::queue::IntoMiddleware::into_group(__laravel_middleware)};
+    let group = quote_spanned! {output=> ::taoh::queue::IntoMiddleware::into_group(__taoh_middleware)};
 
     Ok(Some(quote! {
         fn middleware(&self) -> ::taoh::queue::MiddlewareGroup {
-            let __laravel_middleware = <#ty>::middleware(self);
+            let __taoh_middleware = <#ty>::middleware(self);
             #group
         }
     }))
@@ -286,11 +286,11 @@ fn dispatch_id(
         ));
     }
     let output = syntax::output_span(&method.sig);
-    let id = quote_spanned! {output=> ::std::string::ToString::to_string(&__laravel_id)};
+    let id = quote_spanned! {output=> ::std::string::ToString::to_string(&__taoh_id)};
 
     Ok(Some(quote! {
         fn #ident(&self) -> ::std::string::String {
-            let __laravel_id = <#ty>::#ident(self);
+            let __taoh_id = <#ty>::#ident(self);
             #id
         }
     }))

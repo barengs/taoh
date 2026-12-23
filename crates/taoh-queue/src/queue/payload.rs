@@ -28,7 +28,7 @@ pub(super) struct Unique {
 
 impl Unique {
     pub(super) fn key(&self, job: &str) -> String {
-        format!("laravel:unique:{}:{job}:{}", job.len(), self.id)
+        format!("taoh:unique:{}:{job}:{}", job.len(), self.id)
     }
 
     pub(super) fn lock(&self, job: &str) -> Result<crate::cache::Lock> {

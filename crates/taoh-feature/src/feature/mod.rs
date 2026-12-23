@@ -539,7 +539,7 @@ pub struct Global;
 
 impl HasFeatures for Global {
     fn feature_key(&self) -> ScopeKey {
-        ScopeKey("__laravel_global".to_owned())
+        ScopeKey("__taoh_global".to_owned())
     }
 }
 
@@ -583,7 +583,7 @@ impl ScopeKey {
     }
 
     pub(crate) fn guest() -> Self {
-        Self("__laravel_null".to_owned())
+        Self("__taoh_null".to_owned())
     }
 
     /// The key as the store keeps it.

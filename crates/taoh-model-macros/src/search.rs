@@ -459,6 +459,6 @@ pub(crate) fn derive_document(item: syn::DeriveInput) -> syn::Result<TokenStream
 /// The error for `#[model(searchable)]` when the `search` feature is off.
 pub(crate) fn disabled(span: Span) -> TokenStream {
     quote_spanned! {span=>
-        ::core::compile_error!("`#[model(searchable)]` needs the `search` feature: enable it on `laravel-rust`, as in `laravel-rust = { version = \"0.1\", features = [\"search\"] }`");
+        ::core::compile_error!("`#[model(searchable)]` needs the `search` feature: enable it on `taoh`, as in `taoh = { features = [\"search\"] }`");
     }
 }

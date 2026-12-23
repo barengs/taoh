@@ -4,7 +4,7 @@ use super::Slack;
 use crate::Result;
 use crate::slack::{Message, Route, channel};
 
-#[taoh_queue_macros::notification_channel(name = "laravel.slack.deliver.v1")]
+#[taoh_queue_macros::notification_channel(name = "taoh.slack.deliver.v1")]
 impl Slack {
     async fn send(route: Route, message: Message) -> Result<()> {
         channel::send(route, message).await

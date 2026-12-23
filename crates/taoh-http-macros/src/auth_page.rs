@@ -27,7 +27,7 @@ pub(crate) fn expand(page: Ident, function: ItemFn) -> syn::Result<TokenStream> 
         ::taoh::__inventory::submit! {
             ::taoh::auth::__Page {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
-                register: |__laravel_auth| { __laravel_auth.__page(::taoh::auth::__PageKind::#variant, #name, #location); },
+                register: |__taoh_auth| { __taoh_auth.__page(::taoh::auth::__PageKind::#variant, #name, #location); },
             }
         }
     })

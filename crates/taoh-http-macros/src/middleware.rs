@@ -48,22 +48,22 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
     let name = signature.ident.clone();
 
     let bindings: Vec<_> = (0..extracted.len())
-        .map(|index| format_ident!("__laravel_argument_{index}"))
+        .map(|index| format_ident!("__taoh_argument_{index}"))
         .collect();
     let extractions = extracted.iter().zip(&bindings).map(|(ty, binding)| {
         quote_spanned! {ty.span()=>
-            let #binding = match ::taoh::http::__extract::<#ty>(&mut __laravel_request).await {
-                ::std::result::Result::Ok(__laravel_value) => __laravel_value,
-                ::std::result::Result::Err(__laravel_rejection) => return ::std::result::Result::Ok(*__laravel_rejection),
+            let #binding = match ::taoh::http::__extract::<#ty>(&mut __taoh_request).await {
+                ::std::result::Result::Ok(__taoh_value) => __taoh_value,
+                ::std::result::Result::Err(__taoh_rejection) => return ::std::result::Result::Ok(*__taoh_rejection),
             };
         }
     });
     let parameter_bindings: Vec<_> = (0..parameters.len())
-        .map(|index| format_ident!("__laravel_parameter_{index}"))
+        .map(|index| format_ident!("__taoh_parameter_{index}"))
         .collect();
     let call = quote_spanned! {output=>
         ::taoh::http::__MiddlewareResult::into_result(
-            #name(#(#bindings,)* __laravel_request, __laravel_next, #(#parameter_bindings),*).await
+            #name(#(#bindings,)* __taoh_request, __taoh_next, #(#parameter_bindings),*).await
         )
     };
     let (definition, destructure) = if parameters.is_empty() {
@@ -92,13 +92,13 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
         impl ::taoh::http::Middleware for #name {
             async fn handle(
                 &self,
-                __laravel_request: ::taoh::http::Request,
-                __laravel_next: ::taoh::http::Next,
+                __taoh_request: ::taoh::http::Request,
+                __taoh_next: ::taoh::http::Next,
             ) -> ::taoh::Result<::taoh::http::Response> {
                 #function
 
                 #destructure
-                let mut __laravel_request = __laravel_request;
+                let mut __taoh_request = __taoh_request;
                 #(#extractions)*
                 #call
             }

@@ -58,9 +58,9 @@ pub(crate) fn expand_markdown(markdown: Markdown) -> syn::Result<TokenStream> {
     let mut arguments: Vec<Expr> = positional.into_iter().chain(named).collect();
     let mut used = vec![false; arguments.len()];
     let mut next = 0;
-    let binding = |index| syn::Ident::new(&format!("__laravel_argument_{index}"), proc_macro2::Span::mixed_site());
-    let markdown = syn::Ident::new("__laravel_markdown", proc_macro2::Span::mixed_site());
-    let value = syn::Ident::new("__laravel_value", proc_macro2::Span::mixed_site());
+    let binding = |index| syn::Ident::new(&format!("__taoh_argument_{index}"), proc_macro2::Span::mixed_site());
+    let markdown = syn::Ident::new("__taoh_markdown", proc_macro2::Span::mixed_site());
+    let value = syn::Ident::new("__taoh_value", proc_macro2::Span::mixed_site());
     let mut pushes = Vec::new();
     for piece in &pieces {
         let (argument, spec) = match piece {
@@ -221,7 +221,7 @@ pub(crate) fn expand_action(options: Options, implementation: ItemImpl) -> syn::
         impl ::taoh::slack::Action for #ty {
             #items
 
-            async fn handle(self, __laravel_interaction: &::taoh::slack::Interaction) -> ::taoh::Result<()> {
+            async fn handle(self, __taoh_interaction: &::taoh::slack::Interaction) -> ::taoh::Result<()> {
                 #handle
             }
         }

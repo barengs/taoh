@@ -74,7 +74,7 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
         ReturnType::Default => quote!(()),
     };
     let output = quote_spanned! {output_span=> <#returned as ::taoh::workflow::__WorkflowResult>::Output };
-    let result = quote_spanned! {output_span=> ::taoh::workflow::__WorkflowResult::into_result(__laravel_output) };
+    let result = quote_spanned! {output_span=> ::taoh::workflow::__WorkflowResult::into_result(__taoh_output) };
 
     let failed = syntax::consuming_method(&implementation, "failed")?
         .map(|failed| {
@@ -87,7 +87,7 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
                 "`failed` takes an `&taoh::Error`, `Inject<T>` services and `Section<T>` config sections",
             )?;
             Ok::<_, syn::Error>(quote! {
-                async fn failed(self, __laravel_error: &::taoh::Error) -> ::taoh::Result<()> {
+                async fn failed(self, __taoh_error: &::taoh::Error) -> ::taoh::Result<()> {
                     #call
                 }
             })
@@ -113,14 +113,14 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
 
             #queue
 
-            async fn handle(self, __laravel_run: &::taoh::workflow::Run) -> ::taoh::Result<Self::Output> {
-                let (#(#resolved,)*) = __laravel_run
+            async fn handle(self, __taoh_run: &::taoh::workflow::Run) -> ::taoh::Result<Self::Output> {
+                let (#(#resolved,)*) = __taoh_run
                     .__prepare(async {
                         #(#resolve)*
                         ::std::result::Result::Ok::<_, ::taoh::Error>((#(#resolved,)*))
                     })
                     .await?;
-                let __laravel_output = <#ty>::handle(self, #(#values),*).await;
+                let __taoh_output = <#ty>::handle(self, #(#values),*).await;
                 #result
             }
 

@@ -360,7 +360,7 @@ fn sync_row<M: Searchable>(key: Json, wait: Wait) -> BoxFuture<'static, Result<b
         if target.is_none() && !embeds::<M>() {
             return Ok(true);
         }
-        let lock = crate::cache::lock(&format!("laravel:search:{}:{key}", Index::of::<M>().name), LOCK_TTL)?;
+        let lock = crate::cache::lock(&format!("taoh:search:{}:{key}", Index::of::<M>().name), LOCK_TTL)?;
         let write = || write::<M>(target.as_ref(), vec![key]);
         match wait {
             Wait::Block => lock.block(Duration::from_secs(10)).get(write).await.map(|()| true),
@@ -584,7 +584,7 @@ struct SyncRows {
 crate::queue::__queueable::serde_queueable!(SyncRows);
 
 impl Job for SyncRows {
-    const NAME: &'static str = "laravel.search.sync";
+    const NAME: &'static str = "taoh.search.sync";
 
     /// A row's sync releases itself for a second while another sync of the row holds its lock,
     /// and each release counts as one of its tries.

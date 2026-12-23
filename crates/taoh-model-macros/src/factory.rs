@@ -30,9 +30,9 @@ pub(crate) fn expand(model: Path, item: ItemStruct) -> syn::Result<TokenStream> 
         impl #model {
             #[doc = #factory_doc]
             #vis fn factory() -> #ident {
-                #ident(#taoh::Factory::__new(|__laravel_fake: &mut #taoh::Faker| {
+                #ident(#taoh::Factory::__new(|__taoh_fake: &mut #taoh::Faker| {
                     #taoh::IntoCreate::__into_create(
-                        #ident::definition(__laravel_fake),
+                        #ident::definition(__taoh_fake),
                         ::core::panic::Location::caller(),
                     )
                 }))

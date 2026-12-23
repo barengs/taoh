@@ -34,7 +34,7 @@ pub(crate) fn expand(mailable: DeriveInput) -> syn::Result<TokenStream> {
         // Borrowed, since a field may not be `Copy`...
         inserts.push(quote_spanned! {span=>
             #[allow(clippy::needless_borrows_for_generic_args)]
-            __laravel_data.insert(#key, &self.#ident);
+            __taoh_data.insert(#key, &self.#ident);
         });
         if let Role::Recipient(method) = role {
             recipients.push(quote_spanned!(span=> .#method(&self.#ident)));
@@ -45,9 +45,9 @@ pub(crate) fn expand(mailable: DeriveInput) -> syn::Result<TokenStream> {
         quote!(::taoh::view::ViewData::new())
     } else {
         quote! {{
-            let mut __laravel_data = ::taoh::view::ViewData::new();
+            let mut __taoh_data = ::taoh::view::ViewData::new();
             #(#inserts)*
-            __laravel_data
+            __taoh_data
         }}
     };
     let words = words(&name.unraw().to_string());
@@ -69,16 +69,16 @@ pub(crate) fn expand(mailable: DeriveInput) -> syn::Result<TokenStream> {
         (view, None) => {
             let view =
                 view.unwrap_or_else(|| LitStr::new(&format!("mail.{}", words.join("-").to_lowercase()), name.span()));
-            quote!(let __laravel_message = __laravel_message.view(::taoh::view::view(#view, #data));)
+            quote!(let __taoh_message = __taoh_message.view(::taoh::view::view(#view, #data));)
         }
         (None, Some(text)) => {
-            quote!(let __laravel_message = __laravel_message.text(::taoh::view::view(#text, #data));)
+            quote!(let __taoh_message = __taoh_message.text(::taoh::view::view(#text, #data));)
         }
         (Some(view), Some(text)) => quote! {
-            let __laravel_data = #data;
-            let __laravel_message = __laravel_message
-                .view(::taoh::view::view(#view, ::std::clone::Clone::clone(&__laravel_data)))
-                .text(::taoh::view::view(#text, __laravel_data));
+            let __taoh_data = #data;
+            let __taoh_message = __taoh_message
+                .view(::taoh::view::view(#view, ::std::clone::Clone::clone(&__taoh_data)))
+                .text(::taoh::view::view(#text, __taoh_data));
         },
     };
     let (impl_generics, type_generics, where_clause) = mailable.generics.split_for_impl();
@@ -87,9 +87,9 @@ pub(crate) fn expand(mailable: DeriveInput) -> syn::Result<TokenStream> {
         #[automatically_derived]
         impl #impl_generics ::taoh::mail::Mailable for #name #type_generics #where_clause {
             fn build(&self) -> ::taoh::Result<::taoh::mail::Message> {
-                let __laravel_message = ::taoh::mail::Message::new().subject(#subject) #(#recipients)*;
+                let __taoh_message = ::taoh::mail::Message::new().subject(#subject) #(#recipients)*;
                 #body
-                ::std::result::Result::Ok(__laravel_message #(#attachments)*)
+                ::std::result::Result::Ok(__taoh_message #(#attachments)*)
             }
         }
 

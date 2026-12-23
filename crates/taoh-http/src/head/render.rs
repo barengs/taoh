@@ -75,7 +75,7 @@ enum Markup {
     JsonLd(String),
 }
 
-/// Whether tags carry their `data-inertia` keys, which Inertia's client uses to update them.
+/// Whether tags carry their `data-taoh-head` keys, which Inertia's client uses to update them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Stamp {
     Plain,
@@ -118,7 +118,7 @@ impl Tag {
             out.push('<');
             out.push_str(element);
             if stamp == Stamp::Keyed {
-                attribute(out, "data-inertia", self.key.as_str());
+                attribute(out, "data-taoh-head", self.key.as_str());
             }
         };
 
@@ -203,7 +203,7 @@ impl Document {
         self.write(Stamp::Plain).join("\n")
     }
 
-    /// The tags with their `data-inertia` keys, one string each, for Inertia.
+    /// The tags with their `data-taoh-head` keys, one string each, for Inertia.
     #[cfg_attr(
         not(test),
         expect(dead_code, reason = "only Inertia renders keyed tags")
@@ -225,7 +225,7 @@ impl Document {
 }
 
 /// The SSR head elements that the keyed tags don't cover. An element is kept when its
-/// `data-inertia` key isn't among the tags' keys, and SSR's `<title>` is dropped when the tags
+/// `data-taoh-head` key isn't among the tags' keys, and SSR's `<title>` is dropped when the tags
 /// have one. The comparison uses keys instead of markup, because the client's `title` callback
 /// rewrites the text of the SSR title.
 #[cfg_attr(
@@ -244,10 +244,10 @@ pub(crate) fn foreign<'a>(keyed: &[String], ssr: &'a [String]) -> impl Iterator<
     })
 }
 
-/// The value of the `data-inertia` attribute in an element's opening tag.
+/// The value of the `data-taoh-head` attribute in an element's opening tag.
 fn data_inertia_key(element: &str) -> Option<&str> {
     let opening = &element[..element.find('>').unwrap_or(element.len())];
-    let (_, rest) = opening.split_once(" data-inertia=\"")?;
+    let (_, rest) = opening.split_once(" data-taoh-head=\"")?;
 
     rest.split_once('"').map(|(key, _)| key)
 }

@@ -34,7 +34,7 @@ pub fn register(commands: &mut Commands) {
         .add::<Interrupt>();
 }
 
-const INTERRUPT: &str = "laravel:schedule-interrupt";
+const INTERRUPT: &str = "taoh:schedule-interrupt";
 
 /// How often a run with sub-minute tasks checks for `schedule:interrupt`'s signal.
 const INTERRUPT_POLL: Duration = Duration::from_secs(1);

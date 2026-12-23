@@ -2,7 +2,7 @@ import { useId, type CSSProperties } from 'react';
 
 type Point = [number, number];
 
-/** The dark sand grays from Laravel's palette, darkest first. */
+/** The dark sand grays from Taoh's palette, darkest first. */
 const GRAYS = [
     '#111110',
     '#191918',
@@ -179,7 +179,7 @@ function CardNoise({ id }: { id: string }) {
 }
 
 /**
- * Laravel Rust's hero artwork: a lattice of iron atoms, shaded charcoal cubes joined by thin bonds, floating on a dark
+ * Taoh's hero artwork: a lattice of iron atoms, shaded charcoal cubes joined by thin bonds, floating on a dark
  * field. On hover oxygen drifts in from the edges and locks into the lattice, and from the top-left corner outward each
  * iron cube it reaches oxidizes: it swells slightly, darkens, and turns dull.
  */

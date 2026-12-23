@@ -49,7 +49,7 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             /// `from_env` records invalid values and missing required values in `env`. Those problems
             /// stop the application from starting.
             pub fn from_env(env: &::taoh::config::Env) -> Self {
-                let __laravel_default = <Self as ::std::default::Default>::default();
+                let __taoh_default = <Self as ::std::default::Default>::default();
 
                 Self { #(#reads),* }
             }
@@ -59,8 +59,8 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             ::taoh::config::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name::<#name>(),
-                configure: |__laravel_config, __laravel_env| {
-                    ::taoh::config::__configure(__laravel_config, __laravel_env, #name::from_env)
+                configure: |__taoh_config, __taoh_env| {
+                    ::taoh::config::__configure(__taoh_config, __taoh_env, #name::from_env)
                 },
             }
         }
@@ -85,7 +85,7 @@ pub(crate) fn expand_function(function: ItemFn) -> syn::Result<TokenStream> {
     let name = &signature.ident;
     let call = match signature.inputs.len() {
         0 => quote!(#name()),
-        1 => quote!(#name(__laravel_env)),
+        1 => quote!(#name(__taoh_env)),
         _ => {
             return Err(syn::Error::new_spanned(
                 &signature.inputs,
@@ -101,8 +101,8 @@ pub(crate) fn expand_function(function: ItemFn) -> syn::Result<TokenStream> {
             ::taoh::config::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name_of_val(&#name),
-                configure: |__laravel_config, __laravel_env| {
-                    ::taoh::config::__Builtin::__assign(#call, __laravel_config);
+                configure: |__taoh_config, __taoh_env| {
+                    ::taoh::config::__Builtin::__assign(#call, __taoh_config);
                 },
             }
         }
@@ -208,7 +208,7 @@ impl<'a> Field<'a> {
     fn read(&self) -> TokenStream {
         let ident = &self.ident;
         let Some(source) = &self.source else {
-            return quote!(#ident: __laravel_default.#ident);
+            return quote!(#ident: __taoh_default.#ident);
         };
 
         let optional = option_inner(self.ty);
@@ -228,9 +228,9 @@ impl<'a> Field<'a> {
         };
 
         if optional.is_some() {
-            quote!(#ident: #value.or(__laravel_default.#ident))
+            quote!(#ident: #value.or(__taoh_default.#ident))
         } else {
-            quote!(#ident: #value.unwrap_or(__laravel_default.#ident))
+            quote!(#ident: #value.unwrap_or(__taoh_default.#ident))
         }
     }
 
@@ -410,10 +410,10 @@ impl Format {
         match self {
             Self::Duration(unit) => {
                 let unit = unit.parser();
-                quote!(env.get::<#unit>(#name).map(|__laravel_duration| ::std::convert::Into::into(__laravel_duration.0)))
+                quote!(env.get::<#unit>(#name).map(|__taoh_duration| ::std::convert::Into::into(__taoh_duration.0)))
             }
             Self::List(separator) => quote!(
-                env.get::<::std::string::String>(#name).map(|__laravel_list| ::taoh::config::__split(&__laravel_list, #separator))
+                env.get::<::std::string::String>(#name).map(|__taoh_list| ::taoh::config::__split(&__taoh_list, #separator))
             ),
             Self::FromStr => quote_spanned!(value_ty.span()=> env.get::<#value_ty>(#name)),
         }

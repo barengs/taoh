@@ -31,7 +31,7 @@ pub(crate) fn expand(function: ItemFn) -> syn::Result<TokenStream> {
         }
         let binding = match &*argument.pat {
             Pat::Ident(pattern) if pattern.by_ref.is_none() && pattern.subpat.is_none() => pattern.ident.clone(),
-            _ => format_ident!("__laravel_argument_{index}"),
+            _ => format_ident!("__taoh_argument_{index}"),
         };
         let ty = &argument.ty;
         parameters.push(quote!(#binding: #ty));
@@ -146,7 +146,7 @@ mod tests {
 
         assert_eq!(
             quote!(#signature).to_string(),
-            quote!(async fn user(id: u64, __laravel_argument_1: (u64, String)) -> User).to_string()
+            quote!(async fn user(id: u64, __taoh_argument_1: (u64, String)) -> User).to_string()
         );
     }
 

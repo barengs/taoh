@@ -48,7 +48,7 @@ pub(crate) fn expand(error: DeriveInput) -> syn::Result<TokenStream> {
                 ));
             }
             quote! {
-                match __laravel_error {
+                match __taoh_error {
                     #(#arms)*
                 }
             }
@@ -64,17 +64,17 @@ pub(crate) fn expand(error: DeriveInput) -> syn::Result<TokenStream> {
     Ok(quote! {
         const _: () = {
             #[allow(unused_variables)]
-            fn status(__laravel_error: &#name) -> ::std::option::Option<::taoh::http::StatusCode> {
+            fn status(__taoh_error: &#name) -> ::std::option::Option<::taoh::http::StatusCode> {
                 #body
             }
 
             ::taoh::__inventory::submit! {
                 ::taoh::errors::__Status {
-                    of: |__laravel_error| {
-                        let __laravel_error = __laravel_error.downcast_ref::<#name>()?;
+                    of: |__taoh_error| {
+                        let __taoh_error = __taoh_error.downcast_ref::<#name>()?;
                         ::std::option::Option::Some((
-                            status(__laravel_error)?,
-                            __laravel_error as &(dyn ::std::error::Error + 'static),
+                            status(__taoh_error)?,
+                            __taoh_error as &(dyn ::std::error::Error + 'static),
                         ))
                     },
                 }
@@ -102,7 +102,7 @@ fn status(attributes: &[Attribute]) -> syn::Result<Option<TokenStream>> {
                     }
                     quote! {
                         match ::taoh::http::StatusCode::from_u16(#code) {
-                            ::std::result::Result::Ok(__laravel_status) => __laravel_status,
+                            ::std::result::Result::Ok(__taoh_status) => __taoh_status,
                             ::std::result::Result::Err(_) => ::core::unreachable!(),
                         }
                     }

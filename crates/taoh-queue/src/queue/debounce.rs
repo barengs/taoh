@@ -16,8 +16,8 @@ struct Keys {
 impl Keys {
     fn new(job: &str, id: &str) -> Self {
         Self {
-            latest: format!("laravel:debounce:{job}:{id}"),
-            waiting_since: format!("laravel:debounce-wait:{job}:{id}"),
+            latest: format!("taoh:debounce:{job}:{id}"),
+            waiting_since: format!("taoh:debounce-wait:{job}:{id}"),
         }
     }
 

@@ -49,7 +49,7 @@ export default function Welcome() {
                                 <span>
                                     Read the
                                     <a
-                                        href="https://laravel.com/rust/docs"
+                                        href="https://github.com/barengs/taoh/blob/main/starter/docs/documentation.md"
                                         target="_blank"
                                         rel="noreferrer"
                                         className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"

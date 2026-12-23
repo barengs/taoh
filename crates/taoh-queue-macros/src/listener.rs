@@ -123,7 +123,7 @@ fn expand_function(listen: TokenStream, function: ItemFn) -> syn::Result<TokenSt
             ::taoh::event::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name_of_val(&#name),
-                register: |__laravel_events| { __laravel_events.#listen(#name); },
+                register: |__taoh_events| { __taoh_events.#listen(#name); },
             }
         }
     })
@@ -136,7 +136,7 @@ fn expand_queued_function(queued: Queued, mut function: ItemFn) -> syn::Result<T
     let name = function.sig.ident.clone();
     let call = queue::call(
         quote!(#name),
-        quote!(__laravel_event),
+        quote!(__taoh_event),
         &function.sig,
         &[Provided::Attempt],
         quote!(<Self as ::taoh::event::QueuedListener>::NAME),
@@ -150,8 +150,8 @@ fn expand_queued_function(queued: Queued, mut function: ItemFn) -> syn::Result<T
         event,
         &quote! {
             async fn handle(
-                __laravel_event: ::taoh::event::Event<Self::Event>,
-                __laravel_attempt: &::taoh::queue::Attempt,
+                __taoh_event: ::taoh::event::Event<Self::Event>,
+                __taoh_attempt: &::taoh::queue::Attempt,
             ) -> ::taoh::Result<()> {
                 #function
 
@@ -186,7 +186,7 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
     let event = event_type(&handle.sig)?;
     let call = queue::call(
         quote!(<#ty>::handle),
-        quote!(__laravel_event),
+        quote!(__taoh_event),
         &handle.sig,
         &[Provided::Attempt],
         quote!(<Self as ::taoh::event::QueuedListener>::NAME),
@@ -194,8 +194,8 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
     )?;
     let mut methods = vec![quote! {
         async fn handle(
-            __laravel_event: ::taoh::event::Event<Self::Event>,
-            __laravel_attempt: &::taoh::queue::Attempt,
+            __taoh_event: ::taoh::event::Event<Self::Event>,
+            __taoh_attempt: &::taoh::queue::Attempt,
         ) -> ::taoh::Result<()> {
             #call
         }
@@ -210,7 +210,7 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
         }
         let call = queue::call(
             quote!(<#ty>::failed),
-            quote!(__laravel_event),
+            quote!(__taoh_event),
             &failed.sig,
             &[Provided::Attempt, Provided::Error],
             quote!(<Self as ::taoh::event::QueuedListener>::NAME),
@@ -218,9 +218,9 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
         )?;
         methods.push(quote! {
             async fn failed(
-                __laravel_event: ::taoh::event::Event<Self::Event>,
-                __laravel_error: &::taoh::Error,
-                __laravel_attempt: &::taoh::queue::Attempt,
+                __taoh_event: ::taoh::event::Event<Self::Event>,
+                __taoh_error: &::taoh::Error,
+                __taoh_attempt: &::taoh::queue::Attempt,
             ) -> ::taoh::Result<()> {
                 #call
             }
@@ -228,18 +228,18 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
     }
     if function(&implementation, "should_queue", false)?.is_some() {
         methods.push(quote! {
-            fn should_queue(__laravel_event: &Self::Event) -> bool {
-                <#ty>::should_queue(__laravel_event)
+            fn should_queue(__taoh_event: &Self::Event) -> bool {
+                <#ty>::should_queue(__taoh_event)
             }
         });
     }
     if let Some(middleware) = function(&implementation, "middleware", false)? {
         let group = quote_spanned! {syntax::output_span(&middleware.sig)=>
-            ::taoh::queue::IntoMiddleware::into_group(__laravel_middleware)
+            ::taoh::queue::IntoMiddleware::into_group(__taoh_middleware)
         };
         methods.push(quote! {
-            fn middleware(__laravel_event: &Self::Event) -> ::taoh::queue::MiddlewareGroup {
-                let __laravel_middleware = <#ty>::middleware(__laravel_event);
+            fn middleware(__taoh_event: &Self::Event) -> ::taoh::queue::MiddlewareGroup {
+                let __taoh_middleware = <#ty>::middleware(__taoh_event);
                 #group
             }
         });
@@ -253,10 +253,10 @@ fn expand_queued_impl(queued: Queued, implementation: ItemImpl) -> syn::Result<T
     }
     if let Some(debounce_id) = debounce_id {
         let id =
-            quote_spanned! {syntax::output_span(&debounce_id.sig)=> ::std::string::ToString::to_string(&__laravel_id)};
+            quote_spanned! {syntax::output_span(&debounce_id.sig)=> ::std::string::ToString::to_string(&__taoh_id)};
         methods.push(quote! {
-            fn debounce_id(__laravel_event: &Self::Event) -> ::std::string::String {
-                let __laravel_id = <#ty>::debounce_id(__laravel_event);
+            fn debounce_id(__taoh_event: &Self::Event) -> ::std::string::String {
+                let __taoh_id = <#ty>::debounce_id(__taoh_event);
                 #id
             }
         });
@@ -319,7 +319,7 @@ fn registration(ty: &Type) -> TokenStream {
             ::taoh::event::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: ::std::any::type_name::<#ty>,
-                register: |__laravel_events| { __laravel_events.__listen_queued::<#ty>(); },
+                register: |__taoh_events| { __taoh_events.__listen_queued::<#ty>(); },
             }
         }
     }

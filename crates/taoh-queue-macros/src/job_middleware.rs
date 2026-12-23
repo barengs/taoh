@@ -56,7 +56,7 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
         &signature.ident,
         resolved.iter().copied(),
         &[Provided::Attempt],
-        &quote!(__laravel_attempt.name()),
+        &quote!(__taoh_attempt.name()),
         "before `next`, job middleware take `Inject<T>` services, `Section<T>` config sections and an `&Attempt`: \
          put parameters after `next`",
     )?;
@@ -64,7 +64,7 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
     let name = signature.ident.clone();
 
     let fields: Vec<_> = (0..parameters.len())
-        .map(|index| format_ident!("__laravel_parameter_{index}"))
+        .map(|index| format_ident!("__taoh_parameter_{index}"))
         .collect();
     let (definition, destructure) = if parameters.is_empty() {
         (
@@ -83,7 +83,7 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
         )
     };
     let call = quote_spanned! {output.span()=>
-        let __laravel_output: ::taoh::Result<()> = #name(#(#arguments,)* __laravel_next, #(#fields),*).await;
+        let __taoh_output: ::taoh::Result<()> = #name(#(#arguments,)* __taoh_next, #(#fields),*).await;
     };
 
     Ok(quote! {
@@ -94,15 +94,15 @@ pub(crate) fn expand(mut function: ItemFn) -> syn::Result<TokenStream> {
         impl ::taoh::queue::Middleware for #name {
             async fn handle(
                 self,
-                __laravel_attempt: &::taoh::queue::Attempt,
-                __laravel_next: ::taoh::queue::Next,
+                __taoh_attempt: &::taoh::queue::Attempt,
+                __taoh_next: ::taoh::queue::Next,
             ) -> ::taoh::Result<()> {
                 #function
 
                 #destructure
                 #(#resolve)*
                 #call
-                __laravel_output
+                __taoh_output
             }
         }
     })

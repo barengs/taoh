@@ -1030,7 +1030,7 @@ impl Store {
 }
 
 /// The name prefix of a local write's temporary file, which paths can't use.
-pub(super) const TEMPORARY_PREFIX: &str = ".laravel-storage-";
+pub(super) const TEMPORARY_PREFIX: &str = ".taoh-storage-";
 
 #[track_caller]
 pub(crate) fn normalize(path: &str, allow_empty: bool) -> Result<String> {

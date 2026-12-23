@@ -92,7 +92,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
         .iter()
         .map(|Column { ident, ty, name, .. }| {
             let selected = selected(name);
-            quote_spanned!(ty.span()=> #ident: __laravel_row.try_get::<#ty>(#selected)?)
+            quote_spanned!(ty.span()=> #ident: __taoh_row.try_get::<#ty>(#selected)?)
         })
         .chain(morphs.iter().map(|morph| {
             let MorphKey {
@@ -102,7 +102,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
                 ..
             } = morph;
             let (type_selected, id_selected) = (selected(type_column), selected(id_column));
-            quote!(#ident: #taoh::MorphKey::__decode(__laravel_row, #type_selected, #id_selected)?)
+            quote!(#ident: #taoh::MorphKey::__decode(__taoh_row, #type_selected, #id_selected)?)
         }));
     let stamp = |field: &str| match columns.iter().find(|column| column.ident == field) {
         Some(column) => {
@@ -128,8 +128,8 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             #vis const #ident: #taoh::Column<Self, #ty> = #taoh::Column::__new(
                 #table,
                 #name,
-                |__laravel_row| &__laravel_row.#ident,
-                |__laravel_row| &mut __laravel_row.#ident,
+                |__taoh_row| &__taoh_row.#ident,
+                |__taoh_row| &mut __taoh_row.#ident,
             );
         }
     });
@@ -205,7 +205,7 @@ pub(crate) fn expand(options: Options, mut item: ItemStruct) -> syn::Result<Toke
             const __CREATED_AT: ::core::option::Option<&'static str> = #created_at;
             const __UPDATED_AT: ::core::option::Option<&'static str> = #updated_at;
 
-            fn __from_row(__laravel_row: &::taoh::db::Row) -> ::taoh::Result<Self> {
+            fn __from_row(__taoh_row: &::taoh::db::Row) -> ::taoh::Result<Self> {
                 ::core::result::Result::Ok(Self { #(#decoded),* })
             }
         }
@@ -287,7 +287,7 @@ impl MorphKey {
         Ok(Some(Self {
             ident: column.ident.clone(),
             enumeration: enumeration.to_token_stream(),
-            marker: format_ident!("__laravel_join_morph_{row}_{field}"),
+            marker: format_ident!("__taoh_join_morph_{row}_{field}"),
             type_column: LitStr::new(&format!("{field}_type"), column.ident.span()),
             id_column: LitStr::new(&format!("{field}_id"), column.ident.span()),
         }))

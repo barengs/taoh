@@ -42,8 +42,8 @@ pub(crate) fn expand(item: ItemEnum) -> syn::Result<TokenStream> {
             .filter(|(other, _)| other != variant)
             .map(|(other, _)| quote!(Self::#other(_) => ::core::option::Option::None,));
         quote_spanned! {ty.span()=>
-            &::taoh::model::__Variant::<Self, #ty>::new(Self::#variant, |__laravel_value| match __laravel_value {
-                Self::#variant(__laravel_model) => ::core::option::Option::Some(__laravel_model),
+            &::taoh::model::__Variant::<Self, #ty>::new(Self::#variant, |__taoh_value| match __taoh_value {
+                Self::#variant(__taoh_model) => ::core::option::Option::Some(__taoh_model),
                 #(#others)*
             })
         }
@@ -52,7 +52,7 @@ pub(crate) fn expand(item: ItemEnum) -> syn::Result<TokenStream> {
         |(variant, ty)| quote_spanned!(ty.span()=> Self::#variant(_) => ::taoh::model::MorphType::of::<#ty>(),),
     );
     let keys = variants.iter().map(|(variant, ty)| {
-        quote_spanned!(ty.span()=> Self::#variant(__laravel_model) => ::taoh::model::__key::<#ty>(__laravel_model),)
+        quote_spanned!(ty.span()=> Self::#variant(__taoh_model) => ::taoh::model::__key::<#ty>(__taoh_model),)
     });
     let names = variants
         .iter()
@@ -62,8 +62,8 @@ pub(crate) fn expand(item: ItemEnum) -> syn::Result<TokenStream> {
             impl ::taoh::model::Variant<#ty> for #name {}
 
             impl ::core::convert::From<#ty> for #name {
-                fn from(__laravel_model: #ty) -> Self {
-                    Self::#variant(__laravel_model)
+                fn from(__taoh_model: #ty) -> Self {
+                    Self::#variant(__taoh_model)
                 }
             }
         }

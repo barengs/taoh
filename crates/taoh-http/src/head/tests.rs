@@ -348,13 +348,13 @@ fn keyed_tags_carry_their_keys_first() {
     assert_eq!(
         document_for(&config(Head::new()), page(head), &URLS).keyed(),
         [
-            r#"<title data-inertia="title">Laravel</title>"#,
-            r#"<meta data-inertia="description" name="description" content="Who we are.">"#,
-            r#"<meta data-inertia="og:title" property="og:title" content="Laravel">"#,
-            r#"<meta data-inertia="og:description" property="og:description" content="Who we are.">"#,
-            r#"<meta data-inertia="og:image:276a1ac00ba4f0ea" property="og:image" content="https://example.com/a.jpg">"#,
-            r#"<meta data-inertia="og:image:276a1ac00ba4f0ea:width" property="og:image:width" content="1200">"#,
-            r#"<meta data-inertia="og:image:276a1ac00ba4f0ea:height" property="og:image:height" content="630">"#,
+            r#"<title data-taoh-head="title">Laravel</title>"#,
+            r#"<meta data-taoh-head="description" name="description" content="Who we are.">"#,
+            r#"<meta data-taoh-head="og:title" property="og:title" content="Laravel">"#,
+            r#"<meta data-taoh-head="og:description" property="og:description" content="Who we are.">"#,
+            r#"<meta data-taoh-head="og:image:276a1ac00ba4f0ea" property="og:image" content="https://example.com/a.jpg">"#,
+            r#"<meta data-taoh-head="og:image:276a1ac00ba4f0ea:width" property="og:image:width" content="1200">"#,
+            r#"<meta data-taoh-head="og:image:276a1ac00ba4f0ea:height" property="og:image:height" content="630">"#,
         ]
     );
 }
@@ -369,11 +369,11 @@ fn media_paths_resolve_against_the_root_and_keep_the_key_of_the_url_as_written()
 
     assert_eq!(
         document_for(&config(Head::new()), page(head.clone()), &URLS).keyed()[2],
-        r#"<meta data-inertia="og:image:355f362d5cc8c315" property="og:image" content="https://example.com/a.jpg">"#,
+        r#"<meta data-taoh-head="og:image:355f362d5cc8c315" property="og:image" content="https://example.com/a.jpg">"#,
     );
     assert_eq!(
         document_for(&config(Head::new()), page(head), &other).keyed()[2],
-        r#"<meta data-inertia="og:image:355f362d5cc8c315" property="og:image" content="https://shop.test/a.jpg">"#,
+        r#"<meta data-taoh-head="og:image:355f362d5cc8c315" property="og:image" content="https://shop.test/a.jpg">"#,
     );
 }
 
@@ -475,17 +475,17 @@ fn ssr_elements_the_server_owns_are_dropped_even_with_a_rewritten_title() {
     let head = Head::new().title("Dashboard").description("Overview.");
     let document = document_for(&config(suffixed()), page(head), &URLS);
     let ssr = [
-        r#"<title data-inertia="title">Dashboard · Laravel · Laravel</title>"#.to_owned(),
+        r#"<title data-taoh-head="title">Dashboard · Laravel · Laravel</title>"#.to_owned(),
         "<title>Dashboard</title>".to_owned(),
-        r#"<meta data-inertia="description" name="description" content="Stale.">"#.to_owned(),
-        r#"<meta data-inertia="author" name="author" content="Taylor">"#.to_owned(),
+        r#"<meta data-taoh-head="description" name="description" content="Stale.">"#.to_owned(),
+        r#"<meta data-taoh-head="author" name="author" content="Taylor">"#.to_owned(),
         r#"<link rel="stylesheet" href="/app.css">"#.to_owned(),
     ];
 
     assert_eq!(
         render::foreign(&document.keyed(), &ssr).collect::<Vec<_>>(),
         [
-            r#"<meta data-inertia="author" name="author" content="Taylor">"#,
+            r#"<meta data-taoh-head="author" name="author" content="Taylor">"#,
             r#"<link rel="stylesheet" href="/app.css">"#,
         ]
     );

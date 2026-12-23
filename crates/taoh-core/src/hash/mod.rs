@@ -34,7 +34,7 @@ pub const MAX_PASSWORD_BYTES: usize = 72;
 
 /// Internal marker name used when deserializing [`Password`] so the validation deserializer can
 /// record password paths and enforce [`MAX_PASSWORD_BYTES`].
-pub const PASSWORD_NEWTYPE: &str = "__laravel_password";
+pub const PASSWORD_NEWTYPE: &str = "__taoh_password";
 
 /// Hashes a password with the configured rounds and returns the `$2y$` hash to store.
 ///

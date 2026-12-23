@@ -67,7 +67,7 @@ pub(crate) fn expand(args: Args, function: ItemFn) -> syn::Result<TokenStream> {
         without_events,
     } = args;
 
-    let body = quote!(::std::boxed::Box::pin(__laravel_seeder()));
+    let body = quote!(::std::boxed::Box::pin(__taoh_seeder()));
     let body = if without_events {
         quote!(::taoh::model::without_events(#body))
     } else {
@@ -77,7 +77,7 @@ pub(crate) fn expand(args: Args, function: ItemFn) -> syn::Result<TokenStream> {
     Ok(quote! {
         #(#attrs)*
         #vis #sig {
-            async fn __laravel_seeder() #output #block
+            async fn __taoh_seeder() #output #block
 
             // Boxed, so a seeder's future stays small however much its body awaits...
             ::taoh::db::__seed(#seeder, #body).await

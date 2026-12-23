@@ -20,8 +20,8 @@ pub(crate) fn expand_json(input: DeriveInput) -> TokenStream {
             #(#predicates,)*
             for<'__decode> #name #types: ::taoh::db::__DeserializeOwned,
         {
-            fn decode(__laravel_row: &::taoh::db::Row, __laravel_index: usize) -> ::taoh::Result<Self> {
-                <::taoh::db::Json<Self> as ::taoh::db::Decode>::decode(__laravel_row, __laravel_index).map(|__laravel_json| __laravel_json.0)
+            fn decode(__taoh_row: &::taoh::db::Row, __taoh_index: usize) -> ::taoh::Result<Self> {
+                <::taoh::db::Json<Self> as ::taoh::db::Decode>::decode(__taoh_row, __taoh_index).map(|__taoh_json| __taoh_json.0)
             }
         }
     };
@@ -63,11 +63,11 @@ pub(crate) fn expand_json(input: DeriveInput) -> TokenStream {
                 #(#predicates,)*
                 for<'__project> #name #types: ::taoh::db::__Serialize,
             {
-                fn project<'__laravel_a>(
-                    &'__laravel_a self,
-                    _: ::core::option::Option<&'__laravel_a ::taoh::validation::InputValue>,
+                fn project<'__taoh_a>(
+                    &'__taoh_a self,
+                    _: ::core::option::Option<&'__taoh_a ::taoh::validation::InputValue>,
                     _: &::taoh::validation::__private::ProjectContext,
-                ) -> ::taoh::validation::__private::Decoded<'__laravel_a> {
+                ) -> ::taoh::validation::__private::Decoded<'__taoh_a> {
                     ::taoh::validation::__private::project_json(self)
                 }
             }
@@ -101,8 +101,8 @@ pub(crate) fn expand_enum(input: DeriveInput) -> syn::Result<TokenStream> {
     let (implementation, types, constraints) = input.generics.split_for_impl();
     let decode = quote! {
         impl #implementation ::taoh::db::Decode for #name #types #constraints {
-            fn decode(__laravel_row: &::taoh::db::Row, __laravel_index: usize) -> ::taoh::Result<Self> {
-                ::taoh::db::__decode_enum(__laravel_row, __laravel_index)
+            fn decode(__taoh_row: &::taoh::db::Row, __taoh_index: usize) -> ::taoh::Result<Self> {
+                ::taoh::db::__decode_enum(__taoh_row, __taoh_index)
             }
         }
     };
@@ -110,11 +110,11 @@ pub(crate) fn expand_enum(input: DeriveInput) -> syn::Result<TokenStream> {
     // request used...
     let project = quote! {
         impl #implementation ::taoh::validation::__private::Project for #name #types #constraints {
-            fn project<'__laravel_a>(
-                &'__laravel_a self,
-                _: ::core::option::Option<&'__laravel_a ::taoh::validation::InputValue>,
+            fn project<'__taoh_a>(
+                &'__taoh_a self,
+                _: ::core::option::Option<&'__taoh_a ::taoh::validation::InputValue>,
                 _: &::taoh::validation::__private::ProjectContext,
-            ) -> ::taoh::validation::__private::Decoded<'__laravel_a> {
+            ) -> ::taoh::validation::__private::Decoded<'__taoh_a> {
                 ::taoh::validation::__private::project_enum(self)
             }
         }
@@ -173,7 +173,7 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
     let (member, construct) = match &field.ident {
         Some(ident) => (
             quote!(#ident),
-            quote!(|__laravel_value| Self { #ident: __laravel_value }),
+            quote!(|__taoh_value| Self { #ident: __taoh_value }),
         ),
         None => (quote!(0), quote!(Self)),
     };
@@ -190,33 +190,33 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
             }
         }
         impl ::core::convert::From<#name> for ::taoh::db::Value<'_> {
-            fn from(__laravel_value: #name) -> Self {
-                <Self as ::core::convert::From<#inner>>::from(__laravel_value.#member)
+            fn from(__taoh_value: #name) -> Self {
+                <Self as ::core::convert::From<#inner>>::from(__taoh_value.#member)
             }
         }
-        impl<'__laravel> ::core::convert::From<&'__laravel #name> for ::taoh::db::Value<'__laravel> {
-            fn from(__laravel_value: &'__laravel #name) -> Self {
-                <Self as ::core::convert::From<&'__laravel #inner>>::from(&__laravel_value.#member)
+        impl<'__taoh> ::core::convert::From<&'__taoh #name> for ::taoh::db::Value<'__taoh> {
+            fn from(__taoh_value: &'__taoh #name) -> Self {
+                <Self as ::core::convert::From<&'__taoh #inner>>::from(&__taoh_value.#member)
             }
         }
-        impl<'__laravel> ::core::convert::From<&&'__laravel #name> for ::taoh::db::Value<'__laravel> {
-            fn from(__laravel_value: &&'__laravel #name) -> Self {
-                <Self as ::core::convert::From<&'__laravel #name>>::from(*__laravel_value)
+        impl<'__taoh> ::core::convert::From<&&'__taoh #name> for ::taoh::db::Value<'__taoh> {
+            fn from(__taoh_value: &&'__taoh #name) -> Self {
+                <Self as ::core::convert::From<&'__taoh #name>>::from(*__taoh_value)
             }
         }
         impl ::taoh::db::Decode for #name {
-            fn decode(__laravel_row: &::taoh::db::Row, __laravel_index: usize) -> ::taoh::Result<Self> {
-                <#inner as ::taoh::db::Decode>::decode(__laravel_row, __laravel_index).map(#construct)
+            fn decode(__taoh_row: &::taoh::db::Row, __taoh_index: usize) -> ::taoh::Result<Self> {
+                <#inner as ::taoh::db::Decode>::decode(__taoh_row, __taoh_index).map(#construct)
             }
         }
-        impl ::taoh::model::__Text for #name where for<'__laravel> #inner: ::taoh::model::__Text {}
-        impl ::taoh::model::Numeric for #name where for<'__laravel> #inner: ::taoh::model::Numeric {
+        impl ::taoh::model::__Text for #name where for<'__taoh> #inner: ::taoh::model::__Text {}
+        impl ::taoh::model::Numeric for #name where for<'__taoh> #inner: ::taoh::model::Numeric {
             type Sum = <#inner as ::taoh::model::Numeric>::Sum;
         }
         impl ::taoh::model::Ordered for #name
         where
-            for<'__laravel> #inner: ::taoh::model::Ordered,
-            for<'__laravel> #name: ::taoh::db::__Serialize
+            for<'__taoh> #inner: ::taoh::model::Ordered,
+            for<'__taoh> #name: ::taoh::db::__Serialize
                 + ::taoh::db::__DeserializeOwned
                 + ::core::marker::Send,
         {
@@ -224,7 +224,7 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
         }
         impl ::taoh::model::UpdateValue<#name> for ::taoh::model::Increment<#name>
         where
-            for<'__laravel> #name: ::core::ops::Add<Output = #name>
+            for<'__taoh> #name: ::core::ops::Add<Output = #name>
                 + ::core::clone::Clone
                 + ::core::marker::Send
                 + ::core::marker::Sync
@@ -240,7 +240,7 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
         }
         impl ::taoh::model::UpdateValue<#name> for ::taoh::model::Decrement<#name>
         where
-            for<'__laravel> #name: ::core::ops::Sub<Output = #name>
+            for<'__taoh> #name: ::core::ops::Sub<Output = #name>
                 + ::core::clone::Clone
                 + ::core::marker::Send
                 + ::core::marker::Sync
@@ -256,8 +256,8 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
         }
         impl ::taoh::model::ModelKey for #name
         where
-            for<'__laravel> #inner: ::taoh::model::ModelKey,
-            for<'__laravel> #name: ::core::clone::Clone
+            for<'__taoh> #inner: ::taoh::model::ModelKey,
+            for<'__taoh> #name: ::core::clone::Clone
                 + ::core::cmp::Eq
                 + ::core::hash::Hash
                 + ::core::fmt::Debug
@@ -273,8 +273,8 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
             fn source() -> ::taoh::model::KeySource<Self> {
                 match <#inner as ::taoh::model::ModelKey>::source() {
                     ::taoh::model::KeySource::Database => ::taoh::model::KeySource::Database,
-                    ::taoh::model::KeySource::Generated(__laravel_key) => {
-                        ::taoh::model::KeySource::Generated((#construct)(__laravel_key))
+                    ::taoh::model::KeySource::Generated(__taoh_key) => {
+                        ::taoh::model::KeySource::Generated((#construct)(__taoh_key))
                     }
                     ::taoh::model::KeySource::Input => ::taoh::model::KeySource::Input,
                 }
@@ -283,15 +283,15 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
         }
         impl ::taoh::validation::__private::Project for #name
         where
-            for<'__laravel> #inner: ::taoh::validation::__private::Project,
+            for<'__taoh> #inner: ::taoh::validation::__private::Project,
         {
             const HAS_TRANSFORM: bool = <#inner as ::taoh::validation::__private::Project>::HAS_TRANSFORM;
 
-            fn project<'__laravel_a>(
-                &'__laravel_a self,
-                raw: ::core::option::Option<&'__laravel_a ::taoh::validation::InputValue>,
+            fn project<'__taoh_a>(
+                &'__taoh_a self,
+                raw: ::core::option::Option<&'__taoh_a ::taoh::validation::InputValue>,
                 ctx: &::taoh::validation::__private::ProjectContext,
-            ) -> ::taoh::validation::__private::Decoded<'__laravel_a> {
+            ) -> ::taoh::validation::__private::Decoded<'__taoh_a> {
                 ::taoh::validation::__private::Project::project(&self.#member, raw, ctx)
             }
 
@@ -301,13 +301,13 @@ pub(crate) fn expand_newtype(input: DeriveInput) -> syn::Result<TokenStream> {
         }
         impl ::taoh::validation::__private::TransformText for #name
         where
-            for<'__laravel> #inner: ::taoh::validation::__private::TransformText,
+            for<'__taoh> #inner: ::taoh::validation::__private::TransformText,
         {
             fn transform_text(&mut self, transform: ::taoh::validation::__private::TextTransform) {
                 ::taoh::validation::__private::TransformText::transform_text(&mut self.#member, transform);
             }
         }
-        impl ::taoh::url::RouteParam for #name where for<'__laravel> #inner: ::taoh::url::RouteParam {
+        impl ::taoh::url::RouteParam for #name where for<'__taoh> #inner: ::taoh::url::RouteParam {
             fn to_route_param(&self) -> ::std::string::String {
                 ::taoh::url::RouteParam::to_route_param(&self.#member)
             }
@@ -337,17 +337,17 @@ fn binding(name: &Ident, mut generics: Generics, encode: Ident, null: Ident) -> 
         impl #implementation ::core::convert::From<#name #types>
             for ::taoh::db::Value<'_> #constraints
         {
-            fn from(__laravel_value: #name #types) -> Self { Self::#encode(__laravel_value) }
+            fn from(__taoh_value: #name #types) -> Self { Self::#encode(__taoh_value) }
         }
         impl #implementation ::core::convert::From<&#name #types>
             for ::taoh::db::Value<'_> #constraints
         {
-            fn from(__laravel_value: &#name #types) -> Self { Self::#encode(__laravel_value) }
+            fn from(__taoh_value: &#name #types) -> Self { Self::#encode(__taoh_value) }
         }
         impl #implementation ::core::convert::From<&&#name #types>
             for ::taoh::db::Value<'_> #constraints
         {
-            fn from(__laravel_value: &&#name #types) -> Self { Self::#encode(*__laravel_value) }
+            fn from(__taoh_value: &&#name #types) -> Self { Self::#encode(*__taoh_value) }
         }
     }
 }

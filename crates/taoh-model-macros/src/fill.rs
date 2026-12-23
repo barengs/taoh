@@ -31,10 +31,10 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
             quote!(__set)
         };
         sets.push(quote_spanned! {field.ty.span()=>
-            __laravel_values.#set(#model::#column, self.#ident);
+            __taoh_values.#set(#model::#column, self.#ident);
         });
         copies.push(quote! {
-            __laravel_values.#set(#model::#column, ::core::clone::Clone::clone(&self.#ident));
+            __taoh_values.#set(#model::#column, ::core::clone::Clone::clone(&self.#ident));
         });
         filled_types.push(&field.ty);
     }
@@ -43,16 +43,16 @@ pub(crate) fn expand(input: DeriveInput) -> syn::Result<TokenStream> {
     // Higher-ranked bounds defer the check to by-ref fills so non-`Clone` fields fill by value...
     Ok(quote! {
         impl ::taoh::model::Fill<#model> for #name {
-            fn __fill(self, __laravel_values: &mut <#model as ::taoh::model::FillTarget>::Values) {
+            fn __fill(self, __taoh_values: &mut <#model as ::taoh::model::FillTarget>::Values) {
                 #(#sets)*
             }
         }
 
         impl ::taoh::model::FillRef<#model> for #name
         where
-            #(for<'__laravel> #filled_types: ::core::clone::Clone,)*
+            #(for<'__taoh> #filled_types: ::core::clone::Clone,)*
         {
-            fn __fill_ref(&self, __laravel_values: &mut <#model as ::taoh::model::FillTarget>::Values) {
+            fn __fill_ref(&self, __taoh_values: &mut <#model as ::taoh::model::FillTarget>::Values) {
                 #(#copies)*
             }
         }

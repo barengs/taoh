@@ -10,7 +10,7 @@ use crate::html::{decode, start_tag};
 /// [`has`](Self::has) and [`missing`](Self::missing) find tags by key. A tag matches a key in
 /// any of these cases:
 ///
-/// - The tag's `data-inertia` key is the key.
+/// - The tag's `data-taoh-head` key is the key.
 /// - The tag is the `<title>` and the key is `title`.
 /// - The tag is a `<meta>` whose `name` or `property` is the key.
 /// - The tag is a `<link>` whose `rel` is the key.
@@ -50,7 +50,7 @@ impl Tag {
             _ => false,
         };
 
-        named || self.attribute("data-inertia") == Some(key)
+        named || self.attribute("data-taoh-head") == Some(key)
     }
 }
 

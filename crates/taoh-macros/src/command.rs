@@ -56,7 +56,7 @@ fn expand_impl(implementation: ItemImpl, options: Options) -> syn::Result<TokenS
         if let Some(binding) = provided(argument, &mut passed)? {
             arguments.push(binding);
         } else {
-            let name = format_ident!("__laravel_dependency_{index}");
+            let name = format_ident!("__taoh_dependency_{index}");
             resolve.push(quote_spanned! {ty.span()=>
                 let #name: #ty = <#ty as ::taoh::container::__Injectable>::resolve(::core::any::type_name::<Self>()).await?;
             });
@@ -71,7 +71,7 @@ fn expand_impl(implementation: ItemImpl, options: Options) -> syn::Result<TokenS
         .filter(|attribute| attribute.path().is_ident("cfg"));
 
     let output = syntax::output_span(signature);
-    let result = quote_spanned! {output=> ::taoh::console::CommandResult::__into_result(__laravel_output)};
+    let result = quote_spanned! {output=> ::taoh::console::CommandResult::__into_result(__taoh_output)};
 
     Ok(quote! {
         #implementation
@@ -86,10 +86,10 @@ fn expand_impl(implementation: ItemImpl, options: Options) -> syn::Result<TokenS
 
             async fn handle(
                 self,
-                __laravel_console: &mut ::taoh::console::Console,
+                __taoh_console: &mut ::taoh::console::Console,
             ) -> ::taoh::Result<u8> {
                 #(#resolve)*
-                let __laravel_output = <#ty>::handle(self, #(#arguments),*).await;
+                let __taoh_output = <#ty>::handle(self, #(#arguments),*).await;
                 #result
             }
         }
@@ -225,7 +225,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
     }
 
     let name = function.sig.ident.clone();
-    let module = format_ident!("__laravel_command_{name}");
+    let module = format_ident!("__taoh_command_{name}");
 
     let mut passed = Vec::new();
     let mut fields = Vec::new();
@@ -284,7 +284,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
         .map(|(index, parameter)| match parameter {
             Parameter::Provided(binding) => binding.clone(),
             Parameter::Dependency(ty) => {
-                let binding = format_ident!("__laravel_dependency_{index}");
+                let binding = format_ident!("__taoh_dependency_{index}");
                 let span = ty.span();
                 let ty = in_module(quote!(#ty));
                 resolve.push(quote_spanned! {span=>
@@ -292,12 +292,12 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
                 });
                 quote!(#binding)
             }
-            Parameter::Argument(ident) => quote!(__laravel_arguments.#ident),
+            Parameter::Argument(ident) => quote!(__taoh_arguments.#ident),
         })
         .collect();
 
     let output = syntax::output_span(&function.sig);
-    let result = quote_spanned! {output=> ::taoh::console::CommandResult::__into_result(__laravel_output)};
+    let result = quote_spanned! {output=> ::taoh::console::CommandResult::__into_result(__taoh_output)};
 
     let command_name = options.name.iter().map(|name| quote!(name = #name));
     let rest = options.rest.iter();
@@ -346,11 +346,11 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
 
                 async fn handle(
                     self,
-                    __laravel_console: &mut ::taoh::console::Console,
+                    __taoh_console: &mut ::taoh::console::Console,
                 ) -> ::taoh::Result<u8> {
-                    let __laravel_arguments = self;
+                    let __taoh_arguments = self;
                     #(#resolve)*
-                    let __laravel_output = super::#name(#(#arguments),*).await;
+                    let __taoh_output = super::#name(#(#arguments),*).await;
                     #result
                 }
             }
@@ -361,7 +361,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::core::any::type_name_of_val(&#name),
                 definition: || <#path as ::taoh::console::clap::CommandFactory>::command(),
-                register: |__laravel_commands| { __laravel_commands.add::<#path>(); },
+                register: |__taoh_commands| { __taoh_commands.add::<#path>(); },
             }
         }
     })
@@ -398,7 +398,7 @@ fn in_module(tokens: TokenStream) -> TokenStream {
 /// The binding for a `&mut Console` or `&Application` argument, each of which a command takes at most once.
 fn provided(argument: &PatType, passed: &mut Vec<&'static str>) -> syn::Result<Option<TokenStream>> {
     let (name, binding) = if is_mut_reference_to(&argument.ty, "Console") {
-        ("&mut Console", quote!(__laravel_console))
+        ("&mut Console", quote!(__taoh_console))
     } else if is_reference_to(&argument.ty, "Application") {
         ("&Application", quote!(&::taoh::Application::__of_command()))
     } else if is_reference_to(&argument.ty, "Console") || is_named(&argument.ty, "Console") {

@@ -263,14 +263,14 @@ impl Relation {
                         ),
                     ));
                 }
-                // The intermediate model's hidden `__laravel_hop_<field>` function, at the path of...
+                // The intermediate model's hidden `__taoh_hop_<field>` function, at the path of...
                 // the relation it describes...
                 let leading = &second.leading_colon;
                 let init = second.segments.iter().take(second.segments.len().saturating_sub(1));
                 let last = second
                     .segments
                     .last()
-                    .map(|last| format_ident!("__laravel_hop_{}", last.ident.unraw(), span = last.ident.span()));
+                    .map(|last| format_ident!("__taoh_hop_{}", last.ident.unraw(), span = last.ident.span()));
                 let through = Through {
                     first: first.segments[1].ident.clone(),
                     second: second.to_token_stream(),
@@ -335,10 +335,10 @@ impl Relation {
         let serialize = quote! {
             #[doc(hidden)]
             fn #serialize_function<S: ::taoh::model::__serde::Serializer>(
-                __laravel_field: &#ty,
-                __laravel_serializer: S,
+                __taoh_field: &#ty,
+                __taoh_serializer: S,
             ) -> ::core::result::Result<S::Ok, S::Error> {
-                __laravel_field.__serialize(#serialize_keys, __laravel_serializer)
+                __taoh_field.__serialize(#serialize_keys, __taoh_serializer)
             }
         };
         let deserialize = serde.deserialize.map(|rename| {
@@ -348,9 +348,9 @@ impl Relation {
             quote! {
                 #[doc(hidden)]
                 fn #function<'de, D: ::taoh::model::__serde::Deserializer<'de>>(
-                    __laravel_deserializer: D,
+                    __taoh_deserializer: D,
                 ) -> ::core::result::Result<#ty, D::Error> {
-                    <#ty>::__deserialize(__laravel_deserializer, #name, #keys)
+                    <#ty>::__deserialize(__taoh_deserializer, #name, #keys)
                 }
             }
         });
@@ -420,7 +420,7 @@ impl Relation {
             }
         };
         let lookup = quote_spanned! {ty.span()=>
-            if __laravel_method == ::taoh::model::__method_id(&Self::#ident) {
+            if __taoh_method == ::taoh::model::__method_id(&Self::#ident) {
                 return ::core::option::Option::Some(&#static_name);
             }
         };
@@ -453,7 +453,7 @@ impl Relation {
                             #model::#foreign,
                             #owner,
                             #ident,
-                            |__laravel_model| &mut __laravel_model.#ident,
+                            |__taoh_model| &mut __taoh_model.#ident,
                             #name,
                         ))
                     }
@@ -469,7 +469,7 @@ impl Relation {
                             #model::#foreign,
                             #owner,
                             ::core::borrow::Borrow::borrow(&#ident),
-                            |__laravel_model| &mut __laravel_model.#ident,
+                            |__taoh_model| &mut __taoh_model.#ident,
                             #name,
                         ))
                     }
@@ -530,7 +530,7 @@ impl Relation {
         let foreign = &self.foreign_key(columns)?.name;
         let static_name = self.static_name(model);
         Ok(Some(quote! {
-            if __laravel_parent == ::core::any::TypeId::of::<#related>() && __laravel_column == #foreign {
+            if __taoh_parent == ::core::any::TypeId::of::<#related>() && __taoh_column == #foreign {
                 return ::core::option::Option::Some(&#static_name);
             }
         }))
@@ -610,8 +610,8 @@ impl Relation {
                 const TYPE: ::taoh::model::Column<#model, #morph_ty> = #model::#morph_ident;
                 const ID: ::taoh::model::Column<#model, #key_ty> = #model::#key_ident;
 
-                fn field(__laravel_parent: &mut #model) -> &mut #ty {
-                    &mut __laravel_parent.#ident
+                fn field(__taoh_parent: &mut #model) -> &mut #ty {
+                    &mut __taoh_parent.#ident
                 }
             }
         };
@@ -628,7 +628,7 @@ impl Relation {
 
     /// The marker type of a `#[morph_to]` relation.
     fn marker(&self, model: &Ident) -> Ident {
-        format_ident!("__laravel_morph_{model}_{}", self.ident.unraw())
+        format_ident!("__taoh_morph_{model}_{}", self.ident.unraw())
     }
 
     /// A `#[morph_to]` relation's type and key columns, such as `commentable_type` and
@@ -709,7 +709,7 @@ impl Relation {
     /// The hidden function that tells a through relation of another model, at compile time,
     /// whether it may name this relation second.
     pub(crate) fn hop(&self) -> TokenStream {
-        let name = format_ident!("__laravel_hop_{}", self.ident.unraw());
+        let name = format_ident!("__taoh_hop_{}", self.ident.unraw());
         let marker = if self.reaches_rows() {
             quote!(::taoh::model::__ReachesRows)
         } else {
@@ -777,10 +777,10 @@ impl Relation {
         let parent = snake_case(&model.to_string());
         let related_name = snake_case(&self.related_name);
         let definition = quote!(::taoh::model::Definition::<#model, #related, _, #ty>);
-        let field = quote!(|__laravel_model| &mut __laravel_model.#ident);
+        let field = quote!(|__taoh_model| &mut __taoh_model.#ident);
         let key_of = |column: &Column| {
             let ident = &column.ident;
-            quote!(|__laravel_model| ::taoh::model::ForeignKey::key(&__laravel_model.#ident))
+            quote!(|__taoh_model| ::taoh::model::ForeignKey::key(&__taoh_model.#ident))
         };
 
         Ok(match self.kind {
@@ -797,12 +797,12 @@ impl Relation {
                         #parent_key,
                         #owner,
                         #field,
-                        |__laravel_create, __laravel_parent| {
-                            __laravel_create.belongs_to(
+                        |__taoh_create, __taoh_parent| {
+                            __taoh_create.belongs_to(
                                 #model::#foreign,
                                 #owner,
-                                __laravel_parent,
-                                |__laravel_model| &mut __laravel_model.#ident,
+                                __taoh_parent,
+                                |__taoh_model| &mut __taoh_model.#ident,
                                 #name,
                             )
                         },
@@ -898,7 +898,7 @@ impl Relation {
                         #name,
                         #table,
                         <#model as #model_trait>::META.key.name(),
-                        |__laravel_model| ::core::option::Option::Some(&__laravel_model.#key_ident),
+                        |__taoh_model| ::core::option::Option::Some(&__taoh_model.#key_ident),
                         <#related as #model_trait>::META.key.name(),
                         #field,
                     )
@@ -962,7 +962,7 @@ impl Relation {
         }
         let field = self.ident.unraw().to_string();
         let related = &self.related;
-        let method = format_ident!("__laravel_route_scope_{field}");
+        let method = format_ident!("__taoh_route_scope_{field}");
         let name = format!("{model}::{field}");
         let parameter = quote!(::taoh::routing::__Parameter);
         let scope = quote! {
@@ -978,14 +978,14 @@ impl Relation {
             let static_name = self.static_name(model);
             let body = quote! {
                 ::taoh::model::__scope_owned::<#model, #related, _>(
-                    #static_name, #foreign, #owner, __laravel_parent, __laravel_grandparents,
+                    #static_name, #foreign, #owner, __taoh_parent, __taoh_grandparents,
                 )
             };
             (quote!(#model), quote!(#related), quote!(Child), body)
         } else {
             let static_name = self.static_name(model);
             let body = quote! {
-                ::taoh::model::__scope_through::<#model, #related>(#static_name, __laravel_parent, __laravel_grandparents)
+                ::taoh::model::__scope_through::<#model, #related>(#static_name, __taoh_parent, __taoh_grandparents)
             };
             (quote!(#related), quote!(#model), quote!(Parent), body)
         };
@@ -993,8 +993,8 @@ impl Relation {
         let method_tokens = quote! {
             #[doc(hidden)]
             fn #method<'a>(
-                __laravel_parent: &'a #parameter,
-                __laravel_grandparents: &'a [#parameter],
+                __taoh_parent: &'a #parameter,
+                __taoh_grandparents: &'a [#parameter],
             ) -> #scope {
                 #body
             }

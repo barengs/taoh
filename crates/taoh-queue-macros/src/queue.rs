@@ -32,11 +32,11 @@ impl Provided {
 
     fn binding(self) -> TokenStream {
         match self {
-            Self::Attempt => quote!(__laravel_attempt),
-            Self::Batch => quote!(__laravel_batch),
-            Self::Error => quote!(__laravel_error),
-            Self::Interaction => quote!(__laravel_interaction),
-            Self::Run => quote!(__laravel_run),
+            Self::Attempt => quote!(__taoh_attempt),
+            Self::Batch => quote!(__taoh_batch),
+            Self::Error => quote!(__taoh_error),
+            Self::Interaction => quote!(__taoh_interaction),
+            Self::Run => quote!(__taoh_run),
         }
     }
 }
@@ -80,7 +80,7 @@ pub(crate) fn arguments<'a>(
             passed.push(reference);
             arguments.values.push(reference.binding());
         } else if is_dependency(ty) {
-            let binding = format_ident!("__laravel_dependency_{index}");
+            let binding = format_ident!("__taoh_dependency_{index}");
             arguments.resolve.push(quote_spanned! {ty.span()=>
                 let #binding: #ty = <#ty as ::taoh::container::__Injectable>::resolve(#owner).await?;
             });
@@ -109,12 +109,12 @@ pub(crate) fn call(
     });
     let Arguments { resolve, values, .. } = arguments(&signature.ident, types, provided, &owner, misplaced)?;
     let result = quote_spanned! {syntax::output_span(signature)=>
-        ::taoh::queue::JobResult::__into_result(__laravel_output)
+        ::taoh::queue::JobResult::__into_result(__taoh_output)
     };
 
     Ok(quote! {
         #(#resolve)*
-        let __laravel_output = #callee(#first, #(#values),*).await;
+        let __taoh_output = #callee(#first, #(#values),*).await;
         #result
     })
 }

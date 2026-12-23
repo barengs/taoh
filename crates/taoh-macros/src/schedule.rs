@@ -18,8 +18,8 @@ pub(crate) fn expand(function: ItemFn) -> syn::Result<TokenStream> {
 
     let name = &signature.ident;
     let call = match signature.inputs.len() {
-        1 => quote!(#name(__laravel_schedule)),
-        2 => quote!(#name(__laravel_schedule, __laravel_config)),
+        1 => quote!(#name(__taoh_schedule)),
+        2 => quote!(#name(__taoh_schedule, __taoh_config)),
         _ => {
             return Err(syn::Error::new_spanned(
                 &signature.inputs,
@@ -35,7 +35,7 @@ pub(crate) fn expand(function: ItemFn) -> syn::Result<TokenStream> {
             ::taoh::schedule::__Registration {
                 crate_name: ::core::env!("CARGO_CRATE_NAME"),
                 name: || ::std::any::type_name_of_val(&#name),
-                define: |__laravel_schedule, __laravel_config| #call,
+                define: |__taoh_schedule, __taoh_config| #call,
             }
         }
     })

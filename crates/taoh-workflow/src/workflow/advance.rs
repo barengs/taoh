@@ -458,7 +458,7 @@ pub(super) struct Advance {
 crate::queue::__queueable::serde_queueable!(Advance);
 
 impl Job for Advance {
-    const NAME: &'static str = "laravel.workflow.advance.v1";
+    const NAME: &'static str = "taoh.workflow.advance.v1";
 
     fn options() -> JobOptions {
         // A step may run as long as its own timeout allows, and the lease keeps other advances out...

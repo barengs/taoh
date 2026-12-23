@@ -175,26 +175,26 @@ pub(crate) fn expand(args: Args, mut function: ItemFn) -> syn::Result<TokenStrea
         .name
         .unwrap_or_else(|| LitStr::new(&ident.unraw().to_string(), ident.span()));
     let (scope_type, argument) = match &scope {
-        ScopeParam::None => (quote!(::taoh::feature::Global), quote!(let _ = __laravel_scope;)),
-        ScopeParam::Required(scope) => (quote!(#scope), quote!(let __laravel_argument = __laravel_scope?;)),
-        ScopeParam::Guests(scope) => (quote!(#scope), quote!(let __laravel_argument = __laravel_scope;)),
+        ScopeParam::None => (quote!(::taoh::feature::Global), quote!(let _ = __taoh_scope;)),
+        ScopeParam::Required(scope) => (quote!(#scope), quote!(let __taoh_argument = __taoh_scope?;)),
+        ScopeParam::Guests(scope) => (quote!(#scope), quote!(let __taoh_argument = __taoh_scope;)),
     };
     let (input_type, input) = match &scope {
         ScopeParam::None => (
             quote!(()),
             quote! {
-                let _ = __laravel_scope;
+                let _ = __taoh_scope;
                 ::core::option::Option::Some(())
             },
         ),
-        ScopeParam::Required(scope) => (quote!(&'__laravel_scope #scope), quote!(__laravel_scope)),
+        ScopeParam::Required(scope) => (quote!(&'__taoh_scope #scope), quote!(__taoh_scope)),
         ScopeParam::Guests(scope) => (
-            quote!(::core::option::Option<&'__laravel_scope #scope>),
-            quote!(::core::option::Option::Some(__laravel_scope)),
+            quote!(::core::option::Option<&'__taoh_scope #scope>),
+            quote!(::core::option::Option::Some(__taoh_scope)),
         ),
     };
     let bindings: Vec<_> = (0..injected.len())
-        .map(|index| format_ident!("__laravel_dependency_{index}"))
+        .map(|index| format_ident!("__taoh_dependency_{index}"))
         .collect();
     let resolve = injected
         .iter()
@@ -207,7 +207,7 @@ pub(crate) fn expand(args: Args, mut function: ItemFn) -> syn::Result<TokenStrea
             }
         })
         .collect::<Vec<_>>();
-    let scope_argument = (!matches!(scope, ScopeParam::None)).then(|| quote!(__laravel_argument));
+    let scope_argument = (!matches!(scope, ScopeParam::None)).then(|| quote!(__taoh_argument));
     let arguments = scope_argument
         .into_iter()
         .chain(bindings.iter().map(|binding| quote!(#binding)));
@@ -218,22 +218,22 @@ pub(crate) fn expand(args: Args, mut function: ItemFn) -> syn::Result<TokenStrea
     };
     // The call's tokens have several spans, so a binding carries its result to the check at the return type...
     let call = quote_spanned! {output_span=>
-        let __laravel_outcome = #call;
-        ::taoh::feature::__Outcome::into_result(__laravel_outcome)
+        let __taoh_outcome = #call;
+        ::taoh::feature::__Outcome::into_result(__taoh_outcome)
     };
     let before = match &args.before {
         None => quote!(::core::option::Option::None),
         Some(before) => {
             let call = match &scope {
                 ScopeParam::None => quote!(#before()),
-                ScopeParam::Required(_) => quote!(__laravel_scope.and_then(#before)),
-                ScopeParam::Guests(_) => quote!(#before(__laravel_scope)),
+                ScopeParam::Required(_) => quote!(__taoh_scope.and_then(#before)),
+                ScopeParam::Guests(_) => quote!(#before(__taoh_scope)),
             };
             quote_spanned! {before.span()=> #call }
         }
     };
     let unused_scope =
-        (args.before.is_none() || matches!(scope, ScopeParam::None)).then(|| quote!(let _ = __laravel_scope;));
+        (args.before.is_none() || matches!(scope, ScopeParam::None)).then(|| quote!(let _ = __taoh_scope;));
 
     let (visibility, documentation) = syntax::take_visibility_and_docs(&mut function);
     // Injected parameters arrive by value, whether or not the function consumes them...
@@ -248,7 +248,7 @@ pub(crate) fn expand(args: Args, mut function: ItemFn) -> syn::Result<TokenStrea
     };
 
     // The scope keeps the attribute's span, which is where the code that reads it resolves names...
-    let scope_binding = quote!(__laravel_scope);
+    let scope_binding = quote!(__taoh_scope);
     // rustc reports an unsupported return type at each item that names the value, and once per span...
     let value_items = quote_spanned! {output_span=>
         type Value = <#output as ::taoh::feature::__Outcome>::Value;
@@ -281,10 +281,10 @@ pub(crate) fn expand(args: Args, mut function: ItemFn) -> syn::Result<TokenStrea
         impl ::taoh::feature::Feature for #ident {
             const NAME: &'static str = #name;
             type Scope = #scope_type;
-            type __Input<'__laravel_scope> = #input_type;
+            type __Input<'__taoh_scope> = #input_type;
 
             fn __input(
-                __laravel_scope: ::core::option::Option<&Self::Scope>,
+                __taoh_scope: ::core::option::Option<&Self::Scope>,
             ) -> ::core::option::Option<Self::__Input<'_>> {
                 #input
             }
@@ -378,7 +378,7 @@ mod tests {
         let input = "fn maintenance_banner() -> String { String::new() }";
         let output = expand(syn::parse_str("").unwrap(), syn::parse_str(input).unwrap()).unwrap();
 
-        for ident in ["Value", "__before", "__resolve", "__laravel_outcome"] {
+        for ident in ["Value", "__before", "__resolve", "__taoh_outcome"] {
             let mut columns = syntax::columns(output.clone(), ident);
             columns.dedup();
             assert_eq!(columns, [input.find("String").unwrap()], "`{ident}`");
@@ -390,7 +390,7 @@ mod tests {
         let input = "fn new_api(user: &User) -> bool { true }";
         let output = expand(syn::parse_str("").unwrap(), syn::parse_str(input).unwrap()).unwrap();
 
-        let mut columns = syntax::columns(output, "__laravel_scope");
+        let mut columns = syntax::columns(output, "__taoh_scope");
         columns.dedup();
         assert_eq!(columns, [0]);
     }

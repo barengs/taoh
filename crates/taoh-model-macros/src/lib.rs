@@ -79,7 +79,7 @@ pub fn fill(input: TokenStream) -> TokenStream {
 pub fn document(input: TokenStream) -> TokenStream {
     if !cfg!(feature = "search") {
         return quote::quote! {
-            ::core::compile_error!("`#[derive(search::Document)]` needs the `search` feature: enable it on `laravel-rust`");
+            ::core::compile_error!("`#[derive(search::Document)]` needs the `search` feature: enable it on `taoh`");
         }
         .into();
     }

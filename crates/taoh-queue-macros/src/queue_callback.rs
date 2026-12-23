@@ -66,7 +66,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
             return Err(syn::Error::new_spanned(input, "a callback function can't take `self`"));
         };
         let ty = &argument.ty;
-        let binding = format_ident!("__laravel_argument_{index}");
+        let binding = format_ident!("__taoh_argument_{index}");
         if is_reference_to(ty, "Batch") {
             if std::mem::replace(&mut batch, true) {
                 return Err(syn::Error::new_spanned(
@@ -107,7 +107,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
         #[derive(::taoh::queue::Queueable)]
         #visibility struct #name(#(#visibility #captures),*);
     };
-    function.sig.ident = format_ident!("__laravel_call", span = name.span());
+    function.sig.ident = format_ident!("__taoh_call", span = name.span());
 
     let names: &[&str] = if error { &["catch"] } else { &["then", "finally"] };
     let methods: Vec<_> = names
@@ -117,7 +117,7 @@ fn expand_function(options: Options, mut function: ItemFn) -> syn::Result<TokenS
             quote! {
                 async fn #method(self, #(#runtime),*) #output {
                     let Self(#(#fields),*) = self;
-                    Self::__laravel_call(#(#arguments),*).await
+                    Self::__taoh_call(#(#arguments),*).await
                 }
             }
         })
@@ -192,7 +192,7 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
         )?;
         impls.push(quote! {
             impl ::taoh::queue::#point for #ty {
-                async fn #trait_method(self, __laravel_batch: &::taoh::queue::Batch) -> ::taoh::Result<()> {
+                async fn #trait_method(self, __taoh_batch: &::taoh::queue::Batch) -> ::taoh::Result<()> {
                     #call
                 }
             }
@@ -215,7 +215,7 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
             .any(|argument| matches!(argument, FnArg::Typed(argument) if is_reference_to(&argument.ty, "Batch")));
         let batch = takes_batch.then(|| {
             quote! {
-                let ::std::option::Option::Some(__laravel_batch) = __laravel_batch else {
+                let ::std::option::Option::Some(__taoh_batch) = __taoh_batch else {
                     return ::std::result::Result::Err(::taoh::abort_with(
                         500,
                         ::std::format!(
@@ -235,8 +235,8 @@ pub(crate) fn expand(options: Options, implementation: ItemImpl) -> syn::Result<
             impl ::taoh::queue::Catch for #ty {
                 async fn __catch(
                     self,
-                    __laravel_batch: ::std::option::Option<&::taoh::queue::Batch>,
-                    __laravel_error: &::taoh::Error,
+                    __taoh_batch: ::std::option::Option<&::taoh::queue::Batch>,
+                    __taoh_error: &::taoh::Error,
                 ) -> ::taoh::Result<()> {
                     #batch
                     #call

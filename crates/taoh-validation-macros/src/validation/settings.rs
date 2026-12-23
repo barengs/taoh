@@ -73,10 +73,10 @@ impl Authorize {
         let (impl_generics, ty_generics, where_clause) = input.generics.split_for_impl();
         let body = match self {
             Self::Anyone => quote!(::core::future::ready(::core::result::Result::Ok(true))),
-            Self::Authenticated => quote!(::taoh::auth::__authenticated(__laravel_request)),
+            Self::Authenticated => quote!(::taoh::auth::__authenticated(__taoh_request)),
             Self::Policy { ability, models } => {
                 let bindings: Vec<_> = (0..models.len())
-                    .map(|index| quote::format_ident!("__laravel_model_{index}"))
+                    .map(|index| quote::format_ident!("__taoh_model_{index}"))
                     .collect();
                 let arguments = match bindings.as_slice() {
                     [] => quote!(()),
@@ -84,13 +84,13 @@ impl Authorize {
                     models => quote!((#(&#models),*)),
                 };
                 let lookups = models.iter().map(|model| match model {
-                    Some(name) => quote!(__laravel_request.model(#name)),
-                    None => quote!(__laravel_request.bound()),
+                    Some(name) => quote!(__taoh_request.model(#name)),
+                    None => quote!(__taoh_request.bound()),
                 });
                 quote! {
                     async move {
                         #(let #bindings = #lookups.await?;)*
-                        __laravel_request.authorize(#ability, #arguments).await?;
+                        __taoh_request.authorize(#ability, #arguments).await?;
                         ::core::result::Result::Ok(true)
                     }
                 }
@@ -99,18 +99,18 @@ impl Authorize {
         let rules = rules.map(|callback| quote! {
             fn rules(
                 &self,
-                __laravel_request: &::taoh::http::Request,
-                __laravel_rules: ::taoh::validation::Rules,
+                __taoh_request: &::taoh::http::Request,
+                __taoh_rules: ::taoh::validation::Rules,
             ) -> impl ::core::future::Future<Output = ::taoh::Result<::taoh::validation::Rules>> + ::core::marker::Send {
-                #callback(self, __laravel_request, __laravel_rules)
+                #callback(self, __taoh_request, __taoh_rules)
             }
         });
         quote! {
             impl #impl_generics ::taoh::validation::ValidatesRequest for #name #ty_generics #where_clause {
                 fn authorize(
-                    __laravel_request: &::taoh::http::Request,
+                    __taoh_request: &::taoh::http::Request,
                 ) -> impl ::core::future::Future<Output = ::taoh::Result<bool>> + ::core::marker::Send {
-                    let _ = __laravel_request;
+                    let _ = __taoh_request;
                     #body
                 }
 

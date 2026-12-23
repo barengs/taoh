@@ -516,7 +516,7 @@ impl Validate for crate::hash::Password {
 /// }
 /// ```
 #[diagnostic::on_unimplemented(
-    message = "Laravel can't read `{Self}` from request input",
+    message = "Taoh can't read `{Self}` from request input",
     label = "`{Self}` isn't an input type",
     note = "for a struct, derive `Deserialize` and `Validate`, or use `#[taoh::input]`; for a fieldless enum, derive `Enum`; for a one-field struct such as `struct Email(String)`, derive `Newtype`",
     note = "request input can't decode into tuples, enums with data, or types such as `Cell`, `Cow`, or `PathBuf`"

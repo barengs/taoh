@@ -194,8 +194,8 @@ pub(crate) fn expand_channel(options: ChannelOptions, implementation: ItemImpl) 
     };
     let check = crate::syntax::method(&implementation, "check").map(|_| {
         quote! {
-            fn check(__laravel_message: &Self::Message) -> ::taoh::Result<()> {
-                <#ty>::check(__laravel_message)
+            fn check(__taoh_message: &Self::Message) -> ::taoh::Result<()> {
+                <#ty>::check(__taoh_message)
             }
         }
     });
@@ -211,10 +211,10 @@ pub(crate) fn expand_channel(options: ChannelOptions, implementation: ItemImpl) 
             type Message = #message;
 
             fn send(
-                __laravel_route: Self::Route,
-                __laravel_message: Self::Message,
+                __taoh_route: Self::Route,
+                __taoh_message: Self::Message,
             ) -> impl ::core::future::Future<Output = ::taoh::Result<()>> + ::core::marker::Send {
-                <#ty>::send(__laravel_route, __laravel_message)
+                <#ty>::send(__taoh_route, __taoh_message)
             }
 
             #check

@@ -14,14 +14,14 @@ pub(super) fn register(commands: &mut Commands) {
     commands.add::<Restart>().add::<Pause>().add::<Continue>();
 }
 
-const RESTART: &str = "laravel:queue-restart";
+const RESTART: &str = "taoh:queue-restart";
 
-const ALL_PAUSED: &str = "laravel:queues-paused";
+const ALL_PAUSED: &str = "taoh:queues-paused";
 
 const KEPT_FOR: Duration = Duration::from_secs(10 * 365 * 24 * 60 * 60);
 
 fn paused_key(connection: &str, queue: &str) -> String {
-    format!("laravel:queue-paused:{connection}:{queue}")
+    format!("taoh:queue-paused:{connection}:{queue}")
 }
 
 /// Restart the queue workers.

@@ -301,7 +301,7 @@ impl Slot {
             return Ok(None);
         }
         let database = Database::of(entry)?;
-        let directory = std::env::temp_dir().join("laravel-rust-test-databases");
+        let directory = std::env::temp_dir().join("taoh-test-databases");
         std::fs::create_dir_all(&directory)?;
         let prefix = database.slot_prefix(unit_tests, seed);
 
@@ -511,7 +511,7 @@ mod tests {
         stop.store(true, Ordering::Relaxed);
         spawner.join().expect("spawner thread should finish");
 
-        let lock_dir = std::env::temp_dir().join("laravel-rust-test-databases");
+        let lock_dir = std::env::temp_dir().join("taoh-test-databases");
         let key = Database::of(&entry)?.key();
         let _ = std::fs::remove_file(lock_dir.join(format!("{key}-unit_1.lock")));
         let _ = std::fs::remove_file(lock_dir.join(format!("{key}-unit_2.lock")));

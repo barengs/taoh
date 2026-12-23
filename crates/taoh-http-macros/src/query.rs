@@ -58,7 +58,7 @@ pub(crate) fn expand(_: NoArguments, mut item: ItemStruct) -> syn::Result<TokenS
                 None => field.attrs.push(syn::parse_quote!(#[serde(default)])),
                 Some(expr) => {
                     let ident = field.ident.as_ref().expect("named field");
-                    let fn_name = format_ident!("__laravel_default_{}", ident.to_string().trim_start_matches("r#"));
+                    let fn_name = format_ident!("__taoh_default_{}", ident.to_string().trim_start_matches("r#"));
                     let path = format!("{type_path}::{fn_name}");
                     let ty = &field.ty;
                     default_fns.push(quote! {
@@ -114,11 +114,11 @@ mod tests {
         assert!(expanded.contains("QueryInput"), "{expanded}");
         assert!(expanded.contains("# [serde (default)] pub q"), "{expanded}");
         assert!(
-            expanded.contains("# [serde (default = \"Search::__laravel_default_page\")] pub page"),
+            expanded.contains("# [serde (default = \"Search::__taoh_default_page\")] pub page"),
             "{expanded}"
         );
         assert!(
-            expanded.contains("fn __laravel_default_page () -> u32 { 1 }"),
+            expanded.contains("fn __taoh_default_page () -> u32 { 1 }"),
             "{expanded}"
         );
     }

@@ -151,10 +151,10 @@ impl Engine for Meilisearch {
         let mut wanted = settings(index, self.settings.embedder.as_ref());
         wanted.insert("rankingRules".into(), json!(ranking));
         // Laravel owns the `laravel` embedder, so it goes once the configuration drops it...
-        if current["embedders"].get(LARAVEL_EMBEDDER).is_some() {
+        if current["embedders"].get(TAOH_EMBEDDER).is_some() {
             let embedders = wanted.entry("embedders").or_insert_with(|| json!({}));
-            if embedders.get(LARAVEL_EMBEDDER).is_none() {
-                embedders[LARAVEL_EMBEDDER] = Json::Null;
+            if embedders.get(TAOH_EMBEDDER).is_none() {
+                embedders[TAOH_EMBEDDER] = Json::Null;
             }
         }
         if let Some(Json::Object(embedders)) = wanted.get_mut("embedders") {
@@ -200,7 +200,7 @@ impl Meilisearch {
             }
             (None, Some(MeilisearchEmbedder::Named(name))) => name.clone(),
             (None, Some(MeilisearchEmbedder::HuggingFace { .. } | MeilisearchEmbedder::OpenAi { .. })) => {
-                LARAVEL_EMBEDDER.to_owned()
+                TAOH_EMBEDDER.to_owned()
             }
             (None, None) => {
                 return Err(needs_embeddings(
@@ -252,7 +252,7 @@ impl Meilisearch {
 const DEFAULT_RULES: [&str; 6] = ["words", "typo", "proximity", "attribute", "sort", "exactness"];
 
 /// The name of the embedder that `search:index` sets up from `MEILISEARCH_EMBEDDING_SOURCE`.
-const LARAVEL_EMBEDDER: &str = "laravel";
+const TAOH_EMBEDDER: &str = "taoh";
 
 /// The settings that the marks derive: the text fields to search, highest weight first, then the
 /// key and the fields to filter on, the key and the fields to sort by, and a `userProvided`
@@ -299,7 +299,7 @@ fn settings(index: &Index, embedder: Option<&MeilisearchEmbedder>) -> Map<String
             }
             MeilisearchEmbedder::Named(_) => return settings,
         };
-        settings.insert("embedders".into(), json!({ LARAVEL_EMBEDDER: native }));
+        settings.insert("embedders".into(), json!({ TAOH_EMBEDDER: native }));
     }
 
     settings

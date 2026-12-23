@@ -5,7 +5,7 @@ import light from 'shiki/themes/github-light.mjs';
 import dark from 'shiki/themes/github-dark.mjs';
 
 async function highlightSources() {
-    const panels = document.querySelectorAll('.laravel-error .source-code[data-language="rust"]');
+    const panels = document.querySelectorAll('.taoh-error .source-code[data-language="rust"]');
     if (!panels.length) return;
 
     const highlighter = await createHighlighterCore({
