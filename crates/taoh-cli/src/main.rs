@@ -1,6 +1,8 @@
 mod scaffold;
 
+use std::env;
 use std::ffi::OsString;
+use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
@@ -9,6 +11,13 @@ use clap::{Parser, Subcommand};
 use crate::scaffold::{DatabaseDriver, TaohSource};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+const TAOH_LOGO: &str = r#"  ████████╗  █████╗   ██████╗  ██╗  ██╗
+  ╚══██╔══╝ ██╔══██╗ ██╔═══██╗ ██║  ██║
+     ██║    ███████║ ██║   ██║ ███████║
+     ██║    ██╔══██║ ██║   ██║ ██╔══██║
+     ██║    ██║  ██║ ╚██████╔╝ ██║  ██║
+     ╚═╝    ╚═╝  ╚═╝  ╚═════╝  ╚═╝  ╚═╝"#;
 
 #[derive(Parser)]
 #[command(
@@ -81,7 +90,7 @@ fn main() -> ExitCode {
     match cli.command {
         None => run_app_command(&[OsString::from("list")]),
         Some(Commands::Version) => {
-            println!("Taoh Framework CLI v{VERSION}");
+            print_banner("Full-stack Rust + React + Redux + Tailwind v4 + Vite Plus");
             ExitCode::SUCCESS
         }
         Some(Commands::New {
@@ -140,7 +149,10 @@ fn main() -> ExitCode {
                 }
             }
         }
-        Some(Commands::Dev) => run_command("npm", &["run", "dev"]),
+        Some(Commands::Dev) => {
+            print_banner("Starting development stack (Rust server + queue worker + Vite Plus)");
+            run_command("npm", &["run", "dev"])
+        }
         Some(Commands::Build) => {
             let frontend = run_command("npm", &["run", "build"]);
             if frontend != ExitCode::SUCCESS {
@@ -168,6 +180,20 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some(Commands::App(args)) => run_app_command(&args),
+    }
+}
+
+fn print_banner(subtitle: &str) {
+    let use_color = std::io::stdout().is_terminal() && env::var_os("NO_COLOR").is_none();
+
+    if use_color {
+        println!("\n\x1b[1;36m{TAOH_LOGO}\x1b[0m");
+        println!("  \x1b[1mTaoh Framework CLI\x1b[0m \x1b[36mv{VERSION}\x1b[0m");
+        println!("  \x1b[2m{subtitle}\x1b[0m\n");
+    } else {
+        println!("\n{TAOH_LOGO}");
+        println!("  Taoh Framework CLI v{VERSION}");
+        println!("  {subtitle}\n");
     }
 }
 
