@@ -1,0 +1,10 @@
+target/
+node_modules/
+.git/
+.env
+public/hot
+storage/logs/*
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+.DS_Store

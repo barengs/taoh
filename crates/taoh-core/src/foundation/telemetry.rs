@@ -234,6 +234,10 @@ pub fn fail(span: &tracing::Span, failure: &(impl Failure + ?Sized)) {
 
 /// Rename `span` once its final name is known, such as a request's route. Sentry reads the name
 /// from the span's `sentry.name` field, and OpenTelemetry from the exported span.
+#[cfg_attr(
+    not(feature = "opentelemetry"),
+    allow(clippy::needless_pass_by_value)
+)]
 pub fn rename(span: &tracing::Span, name: String) {
     span.record("sentry.name", name.as_str());
     #[cfg(feature = "opentelemetry")]

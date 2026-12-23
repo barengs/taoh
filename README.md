@@ -73,10 +73,14 @@ Buka `http://localhost:8000`.
 | Perintah | Fungsi |
 |---|---|
 | `taoh new <nama> [--db postgres\|mysql\|sqlite]` | Membuat aplikasi baru dari starter kit yang tertanam di binary `taoh` |
+| `taoh upgrade [--version <tag>]` | Memperbarui `taoh-cli` langsung dari GitHub Releases (dengan verifikasi SHA-256) |
+| `taoh doctor` | Mendiagnosis Rust, Node.js, izin `node_modules`/`~/.npm`, `.env`, dan koneksi DB |
 | `taoh dev` | Menjalankan server Rust, queue worker, dan Vite Plus secara paralel |
 | `taoh build` | Membangun aset produksi frontend & binary release Rust |
 | `taoh test [filter]` | Menjalankan test suite (`cargo test`) |
 | `taoh check` | Menjalankan `cargo fmt`, `cargo clippy`, `tsc --noEmit`, dan `vp check` |
+| `taoh make:model <Nama> [-m] [-f] [-p]` | Generate model (+ opsional migration, factory, policy) |
+| `taoh make:migration / handler / middleware / job / command` | Generator scaffold backend siap pakai |
 | `taoh make:rbac` / `taoh rbac:list` | Scaffold RBAC bawaan & tampilkan daftar role/permission |
 | `taoh make:plugin <nama>` / `taoh plugins:list` | Generate plugin baru (`--crate` untuk crate terpisah) & daftar plugin aktif |
 | `taoh route:list` / `taoh list` | Inspeksi seluruh route dan perintah console aplikasi |
@@ -86,7 +90,7 @@ Buka `http://localhost:8000`.
 
 ## Dokumentasi Pengguna (App Developers)
 
-Seluruh dokumentasi pengguna berada di [`starter/docs/`](starter/docs/documentation.md) dan otomatis disertakan pada setiap proyek baru yang dibuat dengan `taoh new`:
+Dokumentasi web resmi tersedia di **[https://taoh.github.io](https://taoh.github.io)** (dibangun otomatis dari [`starter/docs/`](starter/docs/documentation.md) melalui [`docs-site/`](docs-site/README.md)) dan otomatis disertakan pada setiap proyek baru yang dibuat dengan `taoh new`:
 
 - **[Indeks Dokumentasi Pengguna](starter/docs/documentation.md)**
 - **Getting Started**: [Installation](starter/docs/installation.md) · [Development](starter/docs/development.md) · [Configuration](starter/docs/configuration.md) · [Directory Structure](starter/docs/structure.md) · [Deployment](starter/docs/deployment.md)

@@ -1,35 +1,22 @@
-import { useCallback, useEffect } from 'react';
+import { useEffect } from 'react';
 
+import RbacAdmin from '@/pages/admin/Rbac';
+import Login from '@/pages/auth/Login';
+import Register from '@/pages/auth/Register';
+import Dashboard from '@/pages/Dashboard';
 import ErrorPage from '@/pages/Error';
 import Welcome from '@/pages/Welcome';
 import { matchPluginRoute } from '@/plugins';
+import { matchRoute, ProtectedRoute, RouterProvider, useNavigate } from '@/router';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
-import { fetchAppBootstrap, setPath } from '@/store/slices/appSlice';
+import { fetchAppBootstrap } from '@/store/slices/appSlice';
+import { fetchCurrentUser } from '@/store/slices/authSlice';
 
-export default function AppShell() {
+function RoutedViews() {
     const dispatch = useAppDispatch();
+    const navigate = useNavigate();
     const { name, taohVersion, currentPath } = useAppSelector((state) => state.app);
-
-    const navigate = useCallback(
-        (path: string) => {
-            if (window.location.pathname !== path) {
-                window.history.pushState({}, '', path);
-            }
-
-            dispatch(setPath(path));
-        },
-        [dispatch],
-    );
-
-    useEffect(() => {
-        const handlePopState = () => {
-            dispatch(setPath(window.location.pathname || '/'));
-        };
-
-        window.addEventListener('popstate', handlePopState);
-
-        return () => window.removeEventListener('popstate', handlePopState);
-    }, [dispatch]);
+    const { initialized } = useAppSelector((state) => state.auth);
 
     useEffect(() => {
         if (!taohVersion) {
@@ -37,11 +24,25 @@ export default function AppShell() {
         }
     }, [dispatch, taohVersion]);
 
+    useEffect(() => {
+        if (!initialized) {
+            void dispatch(fetchCurrentUser());
+        }
+    }, [dispatch, initialized]);
+
     const pluginRoute = matchPluginRoute(currentPath);
 
     useEffect(() => {
         if (currentPath === '/') {
             document.title = name;
+        } else if (matchRoute('/login', currentPath)) {
+            document.title = `Login · ${name}`;
+        } else if (matchRoute('/register', currentPath)) {
+            document.title = `Register · ${name}`;
+        } else if (matchRoute('/dashboard', currentPath)) {
+            document.title = `Dashboard · ${name}`;
+        } else if (matchRoute('/admin/rbac', currentPath)) {
+            document.title = `RBAC · ${name}`;
         } else if (pluginRoute) {
             document.title = `${pluginRoute.title} · ${name}`;
         } else {
@@ -51,6 +52,30 @@ export default function AppShell() {
 
     if (currentPath === '/') {
         return <Welcome />;
+    }
+
+    if (matchRoute('/login', currentPath)) {
+        return <Login />;
+    }
+
+    if (matchRoute('/register', currentPath)) {
+        return <Register />;
+    }
+
+    if (matchRoute('/dashboard', currentPath)) {
+        return (
+            <ProtectedRoute>
+                <Dashboard />
+            </ProtectedRoute>
+        );
+    }
+
+    if (matchRoute('/admin/rbac', currentPath)) {
+        return (
+            <ProtectedRoute>
+                <RbacAdmin />
+            </ProtectedRoute>
+        );
     }
 
     if (pluginRoute) {
@@ -65,5 +90,13 @@ export default function AppShell() {
                 navigate('/');
             }}
         />
+    );
+}
+
+export default function AppShell() {
+    return (
+        <RouterProvider>
+            <RoutedViews />
+        </RouterProvider>
     );
 }

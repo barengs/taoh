@@ -13,7 +13,7 @@
     </head>
     <body class="antialiased">
         <div id="root"></div>
-        <script>
+        <script nonce="{{ csp_nonce() }}">
             window.__APP_BOOTSTRAP__ = {{ bootstrap|js }};
         </script>
     </body>

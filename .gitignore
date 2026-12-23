@@ -3,4 +3,5 @@
 /starter/public/build
 /starter/public/hot
 /starter/.env
+/docs-site/dist
 .DS_Store

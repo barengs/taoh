@@ -1,3 +1,4 @@
+import { Link } from '@/router';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { clearError, fetchAppBootstrap } from '@/store/slices/appSlice';
 import { TaohArtwork } from '@/welcome/artwork';
@@ -7,6 +8,7 @@ import taohLogo from '../../images/taoh-logo.png';
 export default function Welcome() {
     const dispatch = useAppDispatch();
     const { name, taohVersion, environment, status, syncStatus, error } = useAppSelector((state) => state.app);
+    const { user } = useAppSelector((state) => state.auth);
 
     const handleSync = () => {
         void dispatch(fetchAppBootstrap());
@@ -51,7 +53,7 @@ export default function Welcome() {
                                 <span>
                                     Read the
                                     <a
-                                        href="https://github.com/barengs/taoh/blob/main/starter/docs/documentation.md"
+                                        href="https://taoh.github.io"
                                         target="_blank"
                                         rel="noreferrer"
                                         className="ml-1 inline-flex items-center space-x-1 font-medium text-zinc-900 underline underline-offset-4 hover:text-black dark:text-[#EDEDEC] dark:hover:text-white"
@@ -87,6 +89,29 @@ export default function Welcome() {
                             >
                                 {syncStatus === 'loading' ? 'Syncing...' : 'Sync API State'}
                             </button>
+                            {user ? (
+                                <Link
+                                    to="/dashboard"
+                                    className="inline-block rounded-sm border border-[#DC2626] px-4 py-1.5 text-sm font-medium text-[#DC2626] hover:bg-[#DC2626] hover:text-white"
+                                >
+                                    Dashboard
+                                </Link>
+                            ) : (
+                                <>
+                                    <Link
+                                        to="/login"
+                                        className="inline-block rounded-sm border border-[#e3e3e0] px-4 py-1.5 text-sm font-medium hover:border-black dark:border-[#3E3A3A] dark:hover:border-white"
+                                    >
+                                        Login
+                                    </Link>
+                                    <Link
+                                        to="/register"
+                                        className="inline-block text-xs font-medium text-[#706f6c] underline underline-offset-4 hover:text-black dark:text-[#A1A09A] dark:hover:text-white"
+                                    >
+                                        Register
+                                    </Link>
+                                </>
+                            )}
                             <span className="text-xs text-[#706f6c] dark:text-[#A1A09A]">
                                 Env:{' '}
                                 <strong className="font-medium text-[#1b1b18] dark:text-[#EDEDEC]">

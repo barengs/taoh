@@ -1,11 +1,18 @@
 use taoh::auth::Authenticate;
 use taoh::prelude::*;
 
-use crate::http::handlers::{rbac, spa};
+use crate::http::handlers::{auth, rbac, spa};
 use crate::http::middleware::require_permission;
 
 pub fn routes(route: &mut Router) {
     route.get("/", spa::show);
+
+    route.prefix("/api/auth").group(|route| {
+        route.get("/me", auth::me);
+        route.post("/register", auth::register);
+        route.post("/login", auth::login);
+        route.post("/logout", auth::logout);
+    });
 
     route.prefix("/api/rbac").middleware(Authenticate).group(|route| {
         route.get("/me", rbac::me);

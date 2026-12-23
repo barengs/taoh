@@ -1,7 +1,7 @@
 use taoh::foundation::ApplicationBuilder;
 use taoh::{Application, model};
 
-use crate::http::middleware::example_middleware;
+use crate::http::middleware::{example_middleware, security_headers};
 use crate::models::User;
 use crate::plugins;
 use crate::routes;
@@ -25,6 +25,7 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
+                web.append(security_headers);
                 web.append(example_middleware);
             });
         })

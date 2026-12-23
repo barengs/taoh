@@ -80,15 +80,49 @@ ensure_path_configured() {
     info "Run 'export PATH=\"$BIN_DIR:\$PATH\"' or restart your terminal to use 'taoh'."
 }
 
+verify_checksum() {
+    archive_path="$1"
+    archive_name="$2"
+    sums_url="$3"
+    sums_path="$4"
+
+    if ! curl -fsSL "$sums_url" -o "$sums_path" 2>/dev/null; then
+        info "Warning: SHA256SUMS.txt not found for this release; skipping checksum verification."
+        return 0
+    fi
+
+    expected="$(awk -v file="$archive_name" '$2 == file || $2 == ("*" file) { print $1; exit }' "$sums_path")"
+    if [ -z "$expected" ]; then
+        fail "Checksum entry for ${archive_name} missing from SHA256SUMS.txt."
+    fi
+
+    if command -v sha256sum >/dev/null 2>&1; then
+        actual="$(sha256sum "$archive_path" | awk '{ print $1 }')"
+    elif command -v shasum >/dev/null 2>&1; then
+        actual="$(shasum -a 256 "$archive_path" | awk '{ print $1 }')"
+    else
+        info "Warning: neither sha256sum nor shasum found; skipping checksum verification."
+        return 0
+    fi
+
+    if [ "$actual" != "$expected" ]; then
+        fail "SHA-256 checksum mismatch for ${archive_name} (expected ${expected}, got ${actual})."
+    fi
+
+    info "Verified SHA-256 checksum for ${archive_name}."
+}
+
 install_from_release() {
     target="$1"
     archive="taoh-${target}.tar.gz"
 
     if [ "$VERSION" = "latest" ]; then
-        url="https://github.com/${REPO}/releases/latest/download/${archive}"
+        base_url="https://github.com/${REPO}/releases/latest/download"
     else
-        url="https://github.com/${REPO}/releases/download/${VERSION}/${archive}"
+        base_url="https://github.com/${REPO}/releases/download/${VERSION}"
     fi
+    url="${base_url}/${archive}"
+    sums_url="${base_url}/SHA256SUMS.txt"
 
     tmp_dir="$(mktemp -d)"
     trap 'rm -rf "$tmp_dir"' EXIT INT TERM
@@ -97,6 +131,8 @@ install_from_release() {
     if ! curl -fsSL "$url" -o "$tmp_dir/$archive"; then
         return 1
     fi
+
+    verify_checksum "$tmp_dir/$archive" "$archive" "$sums_url" "$tmp_dir/SHA256SUMS.txt"
 
     mkdir -p "$BIN_DIR"
     tar -xzf "$tmp_dir/$archive" -C "$tmp_dir"

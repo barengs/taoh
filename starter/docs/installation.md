@@ -69,7 +69,14 @@ taoh version
 <a name="upgrading-the-taoh-cli"></a>
 ### Upgrading the Taoh CLI
 
-Untuk memperbarui `taoh-cli` ke rilis terbaru, jalankan ulang installer — binary di `~/.cargo/taoh/bin` akan otomatis ditimpa tanpa mengubah konfigurasi `PATH` Anda:
+Cara tercepat untuk memperbarui `taoh-cli` adalah langsung menjalankan perintah bawaan (otomatis mengunduh rilis dan memverifikasi checksum `SHA256SUMS.txt`):
+
+```shell
+taoh upgrade                  # Upgrade ke rilis terbaru
+taoh upgrade --version v0.2.11 # Pindah ke versi spesifik
+```
+
+Anda juga bisa menjalankan ulang installer secara manual — binary di `~/.cargo/taoh/bin` akan otomatis ditimpa tanpa mengubah konfigurasi `PATH`:
 
 **macOS & Linux (versi terbaru):**
 

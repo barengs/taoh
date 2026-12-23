@@ -1,0 +1,55 @@
+services:
+    app:
+        build:
+            context: .
+            dockerfile: Dockerfile
+        ports:
+            - '${PORT:-8000}:8000'
+        env_file:
+            - .env
+        environment:
+            APP_ENV: production
+            APP_DEBUG: 'false'
+            DB_CONNECTION: postgres
+            DB_HOST: postgres
+            DB_PORT: '5432'
+            DB_DATABASE: ${DB_DATABASE:-taoh}
+            DB_USERNAME: ${DB_USERNAME:-taoh}
+            DB_PASSWORD: ${DB_PASSWORD:-taoh_secret}
+            REDIS_URL: redis://redis:6379
+        depends_on:
+            postgres:
+                condition: service_healthy
+            redis:
+                condition: service_healthy
+        restart: unless-stopped
+
+    postgres:
+        image: postgres:17-alpine
+        environment:
+            POSTGRES_DB: ${DB_DATABASE:-taoh}
+            POSTGRES_USER: ${DB_USERNAME:-taoh}
+            POSTGRES_PASSWORD: ${DB_PASSWORD:-taoh_secret}
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U ${DB_USERNAME:-taoh} -d ${DB_DATABASE:-taoh}']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+        restart: unless-stopped
+
+    redis:
+        image: redis:7-alpine
+        volumes:
+            - redis_data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 5s
+            timeout: 5s
+            retries: 10
+        restart: unless-stopped
+
+volumes:
+    postgres_data:
+    redis_data:

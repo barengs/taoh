@@ -34,11 +34,13 @@ function Add-ToUserPath([string]$Dir) {
     }
 }
 
-$DownloadUrl = if ($Version -eq "latest") {
-    "https://github.com/$Repo/releases/latest/download/$ArchiveName"
+$BaseUrl = if ($Version -eq "latest") {
+    "https://github.com/$Repo/releases/latest/download"
 } else {
-    "https://github.com/$Repo/releases/download/$Version/$ArchiveName"
+    "https://github.com/$Repo/releases/download/$Version"
 }
+$DownloadUrl = "$BaseUrl/$ArchiveName"
+$SumsUrl = "$BaseUrl/SHA256SUMS.txt"
 
 $TempDir = Join-Path ([System.IO.Path]::GetTempPath()) ("taoh-install-" + [System.Guid]::NewGuid().ToString("N"))
 New-Item -ItemType Directory -Path $TempDir -Force | Out-Null
@@ -48,6 +50,29 @@ try {
     $ArchivePath = Join-Path $TempDir $ArchiveName
     Write-Info "Downloading Taoh CLI ($Target) from $DownloadUrl..."
     Invoke-WebRequest -Uri $DownloadUrl -OutFile $ArchivePath -UseBasicParsing
+
+    $SumsPath = Join-Path $TempDir "SHA256SUMS.txt"
+    $SumsDownloaded = $false
+    try {
+        Invoke-WebRequest -Uri $SumsUrl -OutFile $SumsPath -UseBasicParsing
+        $SumsDownloaded = $true
+    } catch {
+        Write-Info "Warning: SHA256SUMS.txt not found for this release; skipping checksum verification."
+    }
+
+    if ($SumsDownloaded) {
+        $ExpectedLine = Get-Content -Path $SumsPath | Where-Object { $_ -match "\s+\*?$([regex]::Escape($ArchiveName))$" } | Select-Object -First 1
+        if (-not $ExpectedLine) {
+            throw "Checksum entry for $ArchiveName missing from SHA256SUMS.txt."
+        }
+        $ExpectedHash = ($ExpectedLine -split "\s+")[0].ToLowerInvariant()
+        $ActualHash = (Get-FileHash -Path $ArchivePath -Algorithm SHA256).Hash.ToLowerInvariant()
+        if ($ActualHash -ne $ExpectedHash) {
+            throw "SHA-256 checksum mismatch for $ArchiveName (expected $ExpectedHash, got $ActualHash)."
+        }
+        Write-Info "Verified SHA-256 checksum for $ArchiveName."
+    }
+
     Expand-Archive -Path $ArchivePath -DestinationPath $TempDir -Force
 
     $Extracted = Get-ChildItem -Path $TempDir -Filter "taoh.exe" -Recurse | Select-Object -First 1

@@ -16,16 +16,21 @@ pub struct AppBootstrap {
 impl AppBootstrap {
     pub fn from_request(request: &Request, registry: &PluginRegistry) -> Self {
         let config = taoh::config();
+        let is_production = config.app.env.is_production();
 
         Self {
             name: config.app.name.clone(),
-            taoh_version: taoh::VERSION,
+            taoh_version: if is_production { "" } else { taoh::VERSION },
             environment: config.app.env.to_string(),
             status: request
                 .session()
                 .ok()
                 .and_then(|session| session.get::<String>("status")),
-            plugins: registry.all().to_vec(),
+            plugins: if is_production {
+                Vec::new()
+            } else {
+                registry.all().to_vec()
+            },
         }
     }
 }

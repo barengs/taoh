@@ -1,4 +1,7 @@
+mod doctor;
+mod generators;
 mod scaffold;
+mod upgrade;
 
 use std::env;
 use std::ffi::OsString;
@@ -50,6 +53,51 @@ enum Commands {
     /// Scaffold built-in RBAC (migration, middleware, REST API, Redux slice, and tests) in an existing Taoh app
     #[command(name = "make:rbac")]
     MakeRbac,
+    /// Generate a new domain model (`src/models/<name>.rs`) with optional migration, factory, and policy
+    #[command(name = "make:model")]
+    MakeModel {
+        /// Model name (e.g. `Course` or `CourseCategory`)
+        name: String,
+        /// Also generate a matching database migration
+        #[arg(short = 'm', long = "migration")]
+        migration: bool,
+        /// Include a `#[factory]` definition in the model file
+        #[arg(short = 'f', long = "factory")]
+        factory: bool,
+        /// Include a `#[policy]` definition in the model file
+        #[arg(short = 'p', long = "policy")]
+        policy: bool,
+    },
+    /// Generate a new timestamped database migration (`database/migrations/<timestamp>_<name>.rs`)
+    #[command(name = "make:migration")]
+    MakeMigration {
+        /// Migration name (e.g. `create_courses_table`)
+        name: String,
+    },
+    /// Generate a new CRUD resource handler (`src/http/handlers/<name>.rs`)
+    #[command(name = "make:handler")]
+    MakeHandler {
+        /// Resource handler name (e.g. `courses`)
+        name: String,
+    },
+    /// Generate a new HTTP middleware (`src/http/middleware/<name>.rs`)
+    #[command(name = "make:middleware")]
+    MakeMiddleware {
+        /// Middleware name (e.g. `audit_request`)
+        name: String,
+    },
+    /// Generate a new queued background job (`src/jobs/<name>.rs`)
+    #[command(name = "make:job")]
+    MakeJob {
+        /// Job struct name (e.g. `SendWelcomeEmail`)
+        name: String,
+    },
+    /// Generate a new application console command (`src/console/<name>.rs`)
+    #[command(name = "make:command")]
+    MakeCommand {
+        /// Command name (e.g. `SyncReports`)
+        name: String,
+    },
     /// Generate a new Taoh plugin (`src/plugins/<name>.rs` or a standalone crate with `--crate`)
     #[command(name = "make:plugin")]
     MakePlugin {
@@ -65,6 +113,15 @@ enum Commands {
         #[arg(long)]
         taoh_tag: Option<String>,
     },
+    /// Upgrade `taoh-cli` directly from GitHub Releases (verifies SHA-256 checksum)
+    #[command(alias = "self-update")]
+    Upgrade {
+        /// Install a specific release tag (e.g. `v0.2.11`); defaults to latest
+        #[arg(long)]
+        version: Option<String>,
+    },
+    /// Diagnose local Rust, Node.js, permissions, .env, and database connectivity
+    Doctor,
     /// Run the development stack (Rust server + queue worker + Vite Plus)
     Dev,
     /// Build frontend assets and release backend binary
@@ -121,16 +178,20 @@ fn main() -> ExitCode {
                 }
             }
         }
-        Some(Commands::MakeRbac) => match scaffold::scaffold_rbac() {
-            Ok(summary) => {
-                println!("{summary}");
-                ExitCode::SUCCESS
-            }
-            Err(error) => {
-                eprintln!("error: {error}");
-                ExitCode::FAILURE
-            }
-        },
+        Some(Commands::MakeRbac) => print_result(scaffold::scaffold_rbac()),
+        Some(Commands::MakeModel {
+            name,
+            migration,
+            factory,
+            policy,
+        }) => print_result(generators::make_model(&name, migration, factory, policy)),
+        Some(Commands::MakeMigration { name }) => print_result(generators::make_migration(&name)),
+        Some(Commands::MakeHandler { name }) => print_result(generators::make_handler(&name)),
+        Some(Commands::MakeMiddleware { name }) => print_result(generators::make_middleware(&name)),
+        Some(Commands::MakeJob { name }) => print_result(generators::make_job(&name)),
+        Some(Commands::MakeCommand { name }) => print_result(generators::make_command(&name)),
+        Some(Commands::Upgrade { version }) => upgrade::run(version.as_deref()),
+        Some(Commands::Doctor) => doctor::run(),
         Some(Commands::MakePlugin {
             name,
             standalone_crate,
@@ -180,6 +241,19 @@ fn main() -> ExitCode {
             ExitCode::SUCCESS
         }
         Some(Commands::App(args)) => run_app_command(&args),
+    }
+}
+
+fn print_result(result: std::io::Result<String>) -> ExitCode {
+    match result {
+        Ok(summary) => {
+            println!("{summary}");
+            ExitCode::SUCCESS
+        }
+        Err(error) => {
+            eprintln!("error: {error}");
+            ExitCode::FAILURE
+        }
     }
 }
 

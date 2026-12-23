@@ -27,6 +27,13 @@ impl Plugin for SystemInfoPlugin {
 async fn show(plugins: Inject<PluginRegistry>) -> Json<serde_json::Value> {
     let config = taoh::config();
 
+    if config.app.env.is_production() {
+        return Json(json!({
+            "app": config.app.name,
+            "status": "ok",
+        }));
+    }
+
     Json(json!({
         "app": config.app.name,
         "environment": config.app.env.as_str(),
