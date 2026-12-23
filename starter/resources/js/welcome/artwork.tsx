@@ -1,272 +1,253 @@
-import { useId, type CSSProperties } from 'react';
+const STREAM_LEFT = [
+    'use taoh::prelude::*;',
+    '#[taoh::model]',
+    'pub struct Course {',
+    '  pub id: u64,',
+    '  pub title: String,',
+    '}',
+    'route.get("/api/app")',
+    '  .middleware(auth)',
+    'taoh::rbac::HasRoles',
+    '#[config::section]',
+    'fn database(env: &Env)',
+    '  .apply_env(env)',
+    'impl Plugin for Core',
+    '  fn register(&self)',
+    'taoh migrate --seed',
+];
 
-type Point = [number, number];
+const STREAM_RIGHT = [
+    'configureStore({',
+    '  reducer: { app, rbac }',
+    '})',
+    'createAsyncThunk(',
+    '  "app/bootstrap"',
+    ')',
+    '<Can permission="edit">',
+    '  <Dashboard />',
+    '</Can>',
+    'tx.schema().create(',
+    '  "permissions"',
+    ').await?;',
+    'Json(json!({ "ok": 1 }))',
+    'taoh dev  // 120ms',
+    'taoh build --release',
+];
 
-/** The dark sand grays from Taoh's palette, darkest first. */
-const GRAYS = [
-    '#111110',
-    '#191918',
-    '#222221',
-    '#2a2a28',
-    '#31312e',
-    '#3b3a37',
-    '#494844',
-    '#62605b',
-    '#6f6d66',
-    '#7c7b74',
-    '#b5b3ad',
-    '#eeeeec',
-] as const;
-
-const WIDTH = 400;
-const HEIGHT = 216;
-
-const OXYGEN = { top: GRAYS[11], front: GRAYS[10], side: GRAYS[8] };
-
-const LATTICE = { left: 71, top: 72, step: 48, rowStep: 44, columns: 6, rows: 3 };
-
-/** How far the lattice's back layer sits from its front: right and up. */
-const LATTICE_DEPTH: Point = [18, -14];
-
-/** How long the oxidation takes to spread one atom further from the top-left corner. */
-const SPREAD_MS = 110;
-
-const ATOMS = [true, false].flatMap((isBack) =>
-    Array.from({ length: LATTICE.columns * LATTICE.rows }, (_, index) => {
-        const column = index % LATTICE.columns;
-        const row = Math.floor(index / LATTICE.columns);
-        const [dx, dy] = isBack ? LATTICE_DEPTH : [0, 0];
-
-        return {
-            isBack,
-            column,
-            row,
-            x: LATTICE.left + column * LATTICE.step + dx,
-            y: LATTICE.top + row * LATTICE.rowStep + dy,
-            wave: column + row + (isBack ? 1 : 0),
-        };
-    }),
-);
-
-const BONDS = ATOMS.flatMap((atom) => {
-    const neighbours = ATOMS.filter(
-        (other) =>
-            other.isBack === atom.isBack &&
-            ((other.column === atom.column + 1 && other.row === atom.row) ||
-                (other.row === atom.row + 1 && other.column === atom.column)),
-    );
-    const behind = atom.isBack
-        ? []
-        : ATOMS.filter((other) => other.isBack && other.column === atom.column && other.row === atom.row);
-
-    return [...neighbours, ...behind].map((other) => ({ from: atom, to: other }));
-});
-
-const OXYGEN_ATOMS = Array.from({ length: (LATTICE.columns - 1) * (LATTICE.rows - 1) }, (_, index) => {
-    const column = index % (LATTICE.columns - 1);
-    const row = Math.floor(index / (LATTICE.columns - 1));
-    const x = LATTICE.left + (column + 0.5) * LATTICE.step;
-    const y = LATTICE.top + (row + 0.5) * LATTICE.rowStep;
-
-    return { column, x, y, from: [x < WIDTH / 2 ? -140 : 140, row === 0 ? -60 : 60] as Point, wave: column + row };
-});
-
-const CUBE_DEPTH: Point = [0.45, -0.35];
-
-function cubeFaces(x: number, y: number, side: number) {
-    const half = side / 2;
-    const [dx, dy] = [CUBE_DEPTH[0] * side, CUBE_DEPTH[1] * side];
-    const left = x - half;
-    const right = x + half;
-    const top = y - half;
-    const bottom = y + half;
-    const toPoints = (...corners: Point[]) => corners.map(([cx, cy]) => `${cx},${cy}`).join(' ');
-
-    return {
-        ridge: toPoints([left, top], [right, top], [right + dx, top + dy]),
-        front: toPoints([left, top], [right, top], [right, bottom], [left, bottom]),
-        top: toPoints([left, top], [left + dx, top + dy], [right + dx, top + dy], [right, top]),
-        side: toPoints([right, top], [right + dx, top + dy], [right + dx, bottom + dy], [right, bottom]),
-    };
+interface CodeToken {
+    text: string;
+    tone: 'white' | 'red' | 'rose' | 'muted';
 }
 
-function Cube({
-    x,
-    y,
-    side,
-    fills,
-    highlight,
-}: {
-    x: number;
-    y: number;
-    side: number;
-    fills: { top: string; front: string; side: string };
-    highlight?: string;
-}) {
-    const faces = cubeFaces(x, y, side);
+const FEATURED_CODE: Array<{ line: number; active?: boolean; tokens: CodeToken[] }> = [
+    {
+        line: 1,
+        tokens: [
+            { text: 'use ', tone: 'red' },
+            { text: 'taoh::', tone: 'white' },
+            { text: '{Application, plugin, rbac};', tone: 'rose' },
+        ],
+    },
+    {
+        line: 2,
+        tokens: [],
+    },
+    {
+        line: 3,
+        tokens: [
+            { text: 'pub fn ', tone: 'red' },
+            { text: 'configure', tone: 'white' },
+            { text: '() -> ', tone: 'muted' },
+            { text: 'ApplicationBuilder ', tone: 'rose' },
+            { text: '{', tone: 'white' },
+        ],
+    },
+    {
+        line: 4,
+        active: true,
+        tokens: [
+            { text: '  Application::', tone: 'white' },
+            { text: 'configure', tone: 'red' },
+            { text: '()', tone: 'white' },
+        ],
+    },
+    {
+        line: 5,
+        tokens: [
+            { text: '    .with_migrations(', tone: 'muted' },
+            { text: 'migrations()', tone: 'white' },
+            { text: ')', tone: 'muted' },
+        ],
+    },
+    {
+        line: 6,
+        tokens: [
+            { text: '    .with_plugin(', tone: 'muted' },
+            { text: 'SystemInfoPlugin', tone: 'rose' },
+            { text: ')', tone: 'muted' },
+        ],
+    },
+    {
+        line: 7,
+        tokens: [
+            { text: '    .with_routing(|', tone: 'muted' },
+            { text: 'r', tone: 'white' },
+            { text: ', _| r.web(routes))', tone: 'muted' },
+        ],
+    },
+    {
+        line: 8,
+        tokens: [{ text: '}', tone: 'white' }],
+    },
+];
 
-    return (
-        <>
-            <polygon points={faces.side} fill={fills.side} />
-            <polygon points={faces.top} fill={fills.top} />
-            <polygon points={faces.front} fill={fills.front} />
-            {highlight && (
-                <polyline
-                    points={faces.ridge}
-                    fill="none"
-                    stroke={highlight}
-                    strokeOpacity={0.5}
-                    strokeWidth={0.75}
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                />
-            )}
-        </>
-    );
-}
-
-function Grain({ id, amount = 0.6 }: { id: string; amount?: number }) {
-    return (
-        <filter id={id} x="0" y="0" width="100%" height="100%" colorInterpolationFilters="sRGB">
-            <feTurbulence
-                type="fractalNoise"
-                baseFrequency="0.9"
-                numOctaves="2"
-                stitchTiles="stitch"
-                result="turbulence"
-            />
-            <feColorMatrix
-                in="turbulence"
-                type="matrix"
-                values="0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0.33 0.33 0.33 0 0  0 0 0 0 1"
-                result="noise"
-            />
-            <feComposite
-                in="SourceGraphic"
-                in2="noise"
-                operator="arithmetic"
-                k1="0"
-                k2="1"
-                k3={amount}
-                k4={-amount / 2}
-                result="speckled"
-            />
-            <feComposite in="speckled" in2="SourceGraphic" operator="in" />
-        </filter>
-    );
-}
-
-function CardNoise({ id }: { id: string }) {
-    return (
-        <svg
-            xmlns="http://www.w3.org/2000/svg"
-            aria-hidden
-            className="pointer-events-none absolute inset-0 z-10 overflow-hidden mix-blend-overlay"
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-            style={{ opacity: 0.75 }}
-        >
-            <defs>
-                <filter id={id}>
-                    <feTurbulence type="turbulence" baseFrequency={1} numOctaves="1" stitchTiles="stitch" />
-                    <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.8 0" />
-                </filter>
-            </defs>
-            <rect width="100%" height="100%" filter={`url(#${id})`} />
-        </svg>
-    );
-}
+const TOKEN_CLASSES: Record<CodeToken['tone'], string> = {
+    white: 'text-white font-medium',
+    red: 'text-[#FF6B6B] font-semibold',
+    rose: 'text-[#FECACA]',
+    muted: 'text-white/60',
+};
 
 /**
- * Taoh's hero artwork: a lattice of iron atoms, shaded charcoal cubes joined by thin bonds, floating on a dark
- * field. On hover oxygen drifts in from the edges and locks into the lattice, and from the top-left corner outward each
- * iron cube it reaches oxidizes: it swells slightly, darkens, and turns dull.
+ * TAOH hero artwork: a living red-and-white code composition inspired by Madura's
+ * signature crimson-and-white stripes, combining drifting Rust/React code streams
+ * with a floating highlighted Taoh code card.
  */
-export function RustArtwork() {
-    const id = useId();
-    const grain = `${id}-face-grain`;
-    const noise = `${id}-noise`;
-
+export function TaohArtwork() {
     return (
-        <div className="absolute inset-0 bg-[#232321]">
-            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_52%_46%,rgba(255,255,248,0.08)_0%,rgba(0,0,0,0.28)_100%)]" />
-            <CardNoise id={noise} />
-            <svg
-                aria-hidden
-                viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
-                preserveAspectRatio="xMidYMid meet"
-                className="absolute inset-0 size-full overflow-visible"
-            >
-                <defs>
-                    <Grain id={grain} amount={0.6} />
-                    <linearGradient id={`${id}-iron`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor={GRAYS[8]} />
-                        <stop offset="1" stopColor={GRAYS[4]} />
-                    </linearGradient>
-                    <linearGradient id={`${id}-oxide`} x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0" stopColor={GRAYS[4]} />
-                        <stop offset="1" stopColor={GRAYS[1]} />
-                    </linearGradient>
-                </defs>
-                <g>
-                    {BONDS.map(({ from, to }, index) => (
-                        <line
-                            key={index}
-                            x1={from.x}
-                            y1={from.y}
-                            x2={to.x}
-                            y2={to.y}
-                            stroke={from.isBack ? GRAYS[4] : GRAYS[6]}
-                            strokeWidth={1.25}
-                        />
-                    ))}
-                    {ATOMS.map(({ isBack, x, y, wave }, index) => {
-                        const side = isBack ? 14 : 18;
-                        const delay = { transitionDelay: `${wave * SPREAD_MS + 250}ms` };
+        <div
+            aria-hidden="true"
+            className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#9E141B] select-none"
+        >
+            {/* Base crimson-to-ruby radial field */}
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_30%_25%,#DC2626_0%,#A6151C_52%,#5C0B10_100%)]" />
 
-                        return (
-                            <g key={index} opacity={isBack ? 0.55 : 1}>
-                                <g filter={`url(#${grain})`}>
-                                    <Cube
-                                        x={x}
-                                        y={y}
-                                        side={side}
-                                        fills={{ top: GRAYS[9], front: `url(#${id}-iron)`, side: GRAYS[2] }}
-                                        highlight={GRAYS[11]}
-                                    />
-                                </g>
-                                <g
-                                    style={delay}
-                                    className="origin-center scale-90 opacity-0 transition-[opacity,scale] duration-500 ease-out [transform-box:fill-box] group-hover:scale-110 group-hover:opacity-100 motion-reduce:transition-none"
-                                >
-                                    <Cube
-                                        x={x}
-                                        y={y}
-                                        side={side}
-                                        fills={{ top: GRAYS[5], front: `url(#${id}-oxide)`, side: GRAYS[0] }}
-                                    />
-                                </g>
-                            </g>
-                        );
-                    })}
-                    {OXYGEN_ATOMS.map(({ x, y, from: [fromX, fromY], wave }, index) => (
-                        <g
-                            key={index}
-                            style={
-                                {
-                                    '--from-x': `${fromX}px`,
-                                    '--from-y': `${fromY}px`,
-                                    transitionDelay: `${wave * SPREAD_MS}ms`,
-                                } as CSSProperties
-                            }
-                            className="translate-x-(--from-x) translate-y-(--from-y) opacity-0 transition-[translate,opacity] duration-500 ease-out group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100 motion-reduce:transition-none"
+            {/* Subtle horizontal red-and-white Madura stripe bands */}
+            <div
+                className="pointer-events-none absolute inset-0 opacity-[0.14]"
+                style={{
+                    backgroundImage:
+                        'repeating-linear-gradient(180deg, #ffffff 0px, #ffffff 10px, transparent 10px, transparent 22px)',
+                }}
+            />
+
+            {/* Top & bottom crisp Madura red-white stripe trim */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex h-2">
+                <span className="flex-1 bg-white" />
+                <span className="flex-1 bg-[#DC2626]" />
+                <span className="flex-1 bg-white" />
+                <span className="flex-1 bg-[#DC2626]" />
+                <span className="flex-1 bg-white" />
+                <span className="flex-1 bg-[#DC2626]" />
+            </div>
+
+            {/* Drifting background code streams (left & right columns) */}
+            <div className="pointer-events-none absolute inset-0 grid grid-cols-2 gap-4 px-5 font-mono text-[10px] leading-5 tracking-tight">
+                <div className="overflow-hidden opacity-35 transition-opacity duration-500 group-hover:opacity-55">
+                    <div className="animate-taoh-scroll flex flex-col gap-1">
+                        {[...STREAM_LEFT, ...STREAM_LEFT].map((line, index) => (
+                            <div
+                                key={`left-${index}`}
+                                className={`truncate whitespace-pre ${index % 3 === 0 ? 'font-semibold text-white' : 'text-white/75'}`}
+                            >
+                                {line}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+                <div className="overflow-hidden opacity-30 transition-opacity duration-500 group-hover:opacity-50">
+                    <div className="animate-taoh-scroll-slow flex flex-col gap-1 text-right">
+                        {[...STREAM_RIGHT, ...STREAM_RIGHT].map((line, index) => (
+                            <div
+                                key={`right-${index}`}
+                                className={`truncate whitespace-pre ${index % 4 === 0 ? 'font-semibold text-white' : 'text-white/70'}`}
+                            >
+                                {line}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            {/* Soft vignette to focus the central code card */}
+            <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,transparent_28%,rgba(65,7,11,0.58)_100%)]" />
+
+            {/* Floating syntax pills */}
+            <span
+                className="animate-taoh-float pointer-events-none absolute top-7 left-5 z-10 rounded-full border border-white/50 bg-white px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#B91C1C] shadow-sm transition-transform duration-500 group-hover:-translate-y-1"
+                style={{ animationDelay: '0s' }}
+            >
+                #[taoh::model]
+            </span>
+            <span
+                className="animate-taoh-float pointer-events-none absolute right-5 bottom-7 z-10 rounded-full border border-white/35 bg-[#7F1D1D]/90 px-2.5 py-0.5 font-mono text-[10px] font-medium text-white shadow-sm backdrop-blur-xs transition-transform duration-500 group-hover:translate-y-1"
+                style={{ animationDelay: '1.6s' }}
+            >
+                &lt;Provider store=&#123;store&#125; /&gt;
+            </span>
+
+            {/* Central elevated TAOH code card */}
+            <div className="relative z-10 mx-5 w-full max-w-[332px] overflow-hidden rounded-lg border border-white/30 bg-[#1B090B]/92 shadow-[0_18px_40px_rgba(45,4,8,0.55)] backdrop-blur-md transition-transform duration-500 group-hover:scale-[1.02]">
+                {/* Crisp red-white striped micro-accent bar */}
+                <div
+                    className="h-1 w-full"
+                    style={{
+                        backgroundImage:
+                            'repeating-linear-gradient(90deg, #DC2626 0px, #DC2626 16px, #FFFFFF 16px, #FFFFFF 32px)',
+                    }}
+                />
+
+                {/* Window title bar */}
+                <div className="flex items-center justify-between border-b border-white/12 px-3.5 py-2">
+                    <div className="flex items-center gap-1.5">
+                        <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
+                        <span className="h-2 w-2 rounded-full bg-white/85" />
+                        <span className="h-2 w-2 rounded-full bg-[#EF4444]/60" />
+                    </div>
+                    <span className="font-mono text-[10px] font-medium tracking-wide text-white/80">src/app.rs</span>
+                    <span className="rounded bg-white/12 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-white">
+                        TAOH
+                    </span>
+                </div>
+
+                {/* Animated code body */}
+                <div className="relative px-3.5 py-3 font-mono text-[11px] leading-[1.65]">
+                    {FEATURED_CODE.map(({ line, active, tokens }) => (
+                        <div
+                            key={line}
+                            className={`relative flex items-center gap-3 rounded-xs px-1 ${
+                                active ? 'bg-white/10' : ''
+                            }`}
                         >
-                            <Cube x={x} y={y} side={7} fills={OXYGEN} />
-                        </g>
+                            {active && (
+                                <span className="animate-taoh-scan pointer-events-none absolute inset-y-0 left-0 w-1/2 bg-gradient-to-r from-transparent via-[#EF4444]/35 to-transparent" />
+                            )}
+                            <span className="w-3 shrink-0 text-right text-[10px] text-white/35">{line}</span>
+                            <code className="relative flex-1 whitespace-pre">
+                                {tokens.length === 0
+                                    ? '\u00A0'
+                                    : tokens.map((token, idx) => (
+                                          <span key={idx} className={TOKEN_CLASSES[token.tone]}>
+                                              {token.text}
+                                          </span>
+                                      ))}
+                                {active && (
+                                    <span className="animate-taoh-cursor ml-0.5 inline-block h-3 w-1.5 translate-y-0.5 bg-white" />
+                                )}
+                            </code>
+                        </div>
                     ))}
-                </g>
-            </svg>
+                </div>
+
+                {/* Status footer */}
+                <div className="flex items-center justify-between border-t border-white/10 bg-white/[0.04] px-3.5 py-1.5 font-mono text-[9.5px] text-white/75">
+                    <span className="inline-flex items-center gap-1.5">
+                        <span className="h-1.5 w-1.5 rounded-full bg-white shadow-[0_0_6px_#ffffff]" />
+                        Rust + React + Redux
+                    </span>
+                    <span className="font-semibold text-[#FCA5A5]">Merah Putih</span>
+                </div>
+            </div>
         </div>
     );
 }

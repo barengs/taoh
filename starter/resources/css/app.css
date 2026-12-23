@@ -12,3 +12,84 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
 }
+
+@keyframes taoh-code-scroll {
+    0% {
+        transform: translateY(0%);
+    }
+    100% {
+        transform: translateY(-50%);
+    }
+}
+
+@keyframes taoh-code-scroll-reverse {
+    0% {
+        transform: translateY(-50%);
+    }
+    100% {
+        transform: translateY(0%);
+    }
+}
+
+@keyframes taoh-float {
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes taoh-cursor-blink {
+    0%,
+    49% {
+        opacity: 1;
+    }
+    50%,
+    100% {
+        opacity: 0;
+    }
+}
+
+@keyframes taoh-line-highlight {
+    0%,
+    100% {
+        opacity: 0.25;
+        transform: translateX(-100%);
+    }
+    50% {
+        opacity: 0.9;
+        transform: translateX(100%);
+    }
+}
+
+.animate-taoh-scroll {
+    animation: taoh-code-scroll 22s linear infinite;
+}
+
+.animate-taoh-scroll-slow {
+    animation: taoh-code-scroll-reverse 28s linear infinite;
+}
+
+.animate-taoh-float {
+    animation: taoh-float 4.5s ease-in-out infinite;
+}
+
+.animate-taoh-cursor {
+    animation: taoh-cursor-blink 1.05s step-end infinite;
+}
+
+.animate-taoh-scan {
+    animation: taoh-line-highlight 4.2s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .animate-taoh-scroll,
+    .animate-taoh-scroll-slow,
+    .animate-taoh-float,
+    .animate-taoh-cursor,
+    .animate-taoh-scan {
+        animation: none;
+    }
+}
