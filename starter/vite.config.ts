@@ -30,6 +30,10 @@ export default defineConfig({
             '@': fileURLToPath(new URL('./resources/js', import.meta.url)),
         },
     },
+    optimizeDeps: {
+        entries: ['resources/js/app.tsx'],
+        include: ['react', 'react-dom', 'react-dom/client', 'react/jsx-dev-runtime', 'react-redux', '@reduxjs/toolkit'],
+    },
     server: {
         host: 'localhost',
         watch: { ignored: ['**/storage/**', '**/target/**'] },
