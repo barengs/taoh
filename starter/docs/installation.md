@@ -3,6 +3,7 @@
 - [Meet Taoh](#meet-taoh)
 - [Creating an application](#creating-an-application)
     - [Installing the Taoh CLI](#installing-the-taoh-cli)
+    - [Upgrading the Taoh CLI](#upgrading-the-taoh-cli)
     - [Resolving PATH conflicts](#resolving-path-conflicts)
     - [Creating your application](#creating-your-application)
     - [Databases and migrations](#databases-and-migrations)
@@ -64,6 +65,56 @@ Installer otomatis meletakkan binary `taoh` di `~/.cargo/taoh/bin` (`%USERPROFIL
 ```shell
 taoh version
 ```
+
+<a name="upgrading-the-taoh-cli"></a>
+### Upgrading the Taoh CLI
+
+Untuk memperbarui `taoh-cli` ke rilis terbaru, jalankan ulang installer — binary di `~/.cargo/taoh/bin` akan otomatis ditimpa tanpa mengubah konfigurasi `PATH` Anda:
+
+**macOS & Linux (versi terbaru):**
+
+```shell
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
+```
+
+**Windows PowerShell (versi terbaru):**
+
+```powershell
+irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
+```
+
+**Upgrade atau pindah ke versi tertentu (mis. `v0.2.3`):**
+
+```shell
+# macOS & Linux
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | TAOH_VERSION=v0.2.3 sh
+```
+
+```powershell
+# Windows (PowerShell)
+$env:TAOH_VERSION = "v0.2.3"; irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
+```
+
+**Upgrade melalui Cargo (semua platform):**
+
+```shell
+# macOS & Linux (tambahkan --tag v0.2.3 untuk versi tertentu)
+cargo install --root "$HOME/.cargo/taoh" --git https://github.com/barengs/taoh.git taoh-cli --force
+```
+
+```powershell
+# Windows (PowerShell)
+cargo install --root "$HOME\.cargo\taoh" --git https://github.com/barengs/taoh.git taoh-cli --force
+```
+
+Pastikan versi terbaru sudah aktif:
+
+```shell
+taoh version
+```
+
+> [!NOTE]
+> Meng-upgrade `taoh-cli` memperbarui binary CLI beserta template bawaan untuk perintah `taoh new` dan generator lainnya. Untuk memperbarui crate framework `taoh` pada proyek yang sudah ada, jalankan `cargo update -p taoh` di dalam direktori proyek Anda (atau perbarui `tag` pada dependensi `taoh` di `Cargo.toml` lalu jalankan `cargo update`).
 
 <a name="resolving-path-conflicts"></a>
 ### Resolving PATH conflicts

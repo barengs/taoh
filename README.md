@@ -28,6 +28,28 @@ Verifikasi instalasi:
 taoh version
 ```
 
+#### Upgrade `taoh-cli` ke Versi Terbaru
+
+Jalankan ulang perintah installer di atas untuk menimpa binary `~/.cargo/taoh/bin/taoh` secara otomatis. Untuk memasang atau berpindah ke versi tertentu (mis. `v0.2.3`):
+
+```bash
+# macOS & Linux
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | TAOH_VERSION=v0.2.3 sh
+```
+
+```powershell
+# Windows (PowerShell)
+$env:TAOH_VERSION = "v0.2.3"; irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
+```
+
+Atau via Cargo:
+
+```bash
+cargo install --root "$HOME/.cargo/taoh" --git https://github.com/barengs/taoh.git taoh-cli --force
+```
+
+> Untuk memperbarui dependensi framework `taoh` pada proyek aplikasi yang sudah ada, jalankan `cargo update -p taoh` di direktori proyek Anda. Detail lengkap tersedia di [Panduan Instalasi & Upgrade](starter/docs/installation.md#upgrading-the-taoh-cli).
+
 ### 2. Buat & Jalankan Proyek Pertama
 
 ```bash

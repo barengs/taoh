@@ -52,6 +52,34 @@ Pastikan CLI sudah siap:
 taoh version
 ```
 
+### Upgrade `taoh-cli`
+
+Jalankan ulang installer untuk menimpa binary di `~/.cargo/taoh/bin` dengan versi terbaru:
+
+```bash
+# macOS & Linux (versi terbaru)
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | sh
+
+# macOS & Linux (versi tertentu, mis. v0.2.3)
+curl -fsSL https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.sh | TAOH_VERSION=v0.2.3 sh
+```
+
+```powershell
+# Windows PowerShell (versi terbaru)
+irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
+
+# Windows PowerShell (versi tertentu, mis. v0.2.3)
+$env:TAOH_VERSION = "v0.2.3"; irm https://raw.githubusercontent.com/barengs/taoh/main/scripts/install.ps1 | iex
+```
+
+Jika memasang via Cargo, tambahkan flag `--force` (`--tag v0.2.3` opsional untuk versi tertentu):
+
+```bash
+cargo install --root "$HOME/.cargo/taoh" --git https://github.com/barengs/taoh.git taoh-cli --force
+```
+
+Verifikasi dengan `taoh version`. Untuk memperbarui crate `taoh` pada proyek yang sudah ada, jalankan `cargo update -p taoh` di direktori proyek Anda.
+
 ---
 
 ## Quick Start
