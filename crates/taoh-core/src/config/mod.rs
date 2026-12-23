@@ -535,6 +535,77 @@ mod tests {
         }
     }
 
+    #[cfg(feature = "database")]
+    #[test]
+    fn database_discrete_env_variables_configure_default_connection() {
+        use database::{ConnectionConfig, Database, Source};
+
+        let env = Env::from_iter([
+            ("DB_CONNECTION", "pgsql"),
+            ("DB_HOST", "db.internal"),
+            ("DB_PORT", "6432"),
+            ("DB_NAME", "sekolah"),
+            ("DB_USER", "admin"),
+            ("DB_PASSWORD", "p@ss:w#rd/123"),
+            ("DB_SSLMODE", "require"),
+        ]);
+        let config = Config::from_env(&env);
+        assert!(env.validate().is_ok());
+        let connection = &config.database.connections["pgsql"];
+
+        #[cfg(feature = "database-postgres")]
+        assert!(matches!(
+            &connection.source,
+            Source::Postgres(opts)
+                if opts.host == "db.internal"
+                    && opts.port == 6432
+                    && opts.database.as_deref() == Some("sekolah")
+                    && opts.username == "admin"
+                    && opts.password.as_deref() == Some("p@ss:w#rd/123")
+                    && opts.ssl_mode == database::SslMode::Require
+        ));
+        #[cfg(not(feature = "database-postgres"))]
+        assert!(matches!(
+            &connection.source,
+            Source::Url(url)
+                if url == "postgres://admin:p%40ss%3Aw%23rd%2F123@db.internal:6432/sekolah?sslmode=require"
+        ));
+
+        // DATABASE_URL and DB_URL take precedence over discrete DB_* variables.
+        let url_env = Env::from_iter([
+            ("DB_CONNECTION", "postgres"),
+            ("DB_HOST", "ignored-host"),
+            ("DB_PASSWORD", "ignored-pass"),
+            ("DB_URL", "postgres://override:secret@10.0.0.5:5432/prod"),
+        ]);
+        let mut database = Database::from_env(&url_env);
+        database
+            .add_connection("postgres", ConnectionConfig::new("postgres://postgres@127.0.0.1/taoh"))
+            .apply_env(&url_env);
+        assert!(matches!(
+            &database.connections["postgres"].source,
+            Source::Url(actual) if actual == "postgres://override:secret@10.0.0.5:5432/prod"
+        ));
+
+        // Discrete DB_* variables overlay an existing URL connection when DATABASE_URL is unset.
+        let overlay_env = Env::from_iter([("DB_USERNAME", "rofi"), ("DB_PASSWORD", "rahasia")]);
+        let mut overlaid = Database::default();
+        overlaid
+            .add_connection("postgres", ConnectionConfig::new("postgres://postgres@127.0.0.1/taoh"))
+            .apply_env(&overlay_env);
+        assert!(matches!(
+            &overlaid.connections["postgres"].source,
+            Source::Url(actual) if actual == "postgres://rofi:rahasia@127.0.0.1/taoh"
+        ));
+
+        // Invalid DB_PORT and DB_SSLMODE are reported during validation.
+        let bad_env = Env::from_iter([("DB_PORT", "not-a-port"), ("DB_SSLMODE", "invalid-mode")]);
+        let _ = Config::from_env(&bad_env);
+        let err = bad_env.validate().unwrap_err().to_string();
+        assert!(err.contains("DB_PORT"));
+        assert!(err.contains("DB_SSLMODE"));
+    }
+
     #[test]
     fn lifetimes_too_long_to_hold_are_invalid() {
         let env = Env::from_iter([("SESSION_LIFETIME", u64::MAX.to_string())]);

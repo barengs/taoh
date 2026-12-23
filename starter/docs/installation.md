@@ -114,8 +114,14 @@ Aplikasi Anda menyimpan data pengguna, sesi, cache, dan antrean job di database.
 
 ```ini
 DB_CONNECTION=postgres
-DATABASE_URL=postgres://postgres@127.0.0.1/taoh
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=taoh
+DB_USERNAME=postgres
+DB_PASSWORD=
 ```
+
+Sesuaikan `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` dengan akun PostgreSQL lokal Anda. Anda juga dapat memakai `DB_NAME` / `DB_USER` sebagai alias, atau menyetel `DATABASE_URL` / `DB_URL` jika ingin menggabungkan seluruh kredensial ke satu URL (mis. saat deployment di cloud).
 
 > [!TIP]
 > Jika Anda belum memiliki PostgreSQL lokal, Anda dapat memasangnya dengan cepat lewat Homebrew (`brew install postgresql@18`), [Postgres.app](https://postgresapp.com/) (macOS), atau [DBngin](https://dbngin.com/) (macOS & Windows).
@@ -127,14 +133,23 @@ taoh migrate
 taoh db:seed
 ```
 
-Jika Anda ingin menggunakan **SQLite** atau **MySQL**, ubah fitur `database-postgres` pada dependensi `taoh` di `Cargo.toml` menjadi `database-sqlite` atau `database-mysql`, lalu sesuaikan `.env`:
+Jika Anda ingin menggunakan **MySQL / MariaDB** atau **SQLite**, aktifkan fitur `database-mysql` atau `database-sqlite` pada dependensi `taoh` di `Cargo.toml` (atau buat proyek baru dengan `--db mysql` / `--db sqlite`), lalu sesuaikan `.env`:
 
 ```ini
+# Contoh MySQL / MariaDB
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=taoh
+DB_USERNAME=root
+DB_PASSWORD=secret
+
+# Contoh SQLite
 DB_CONNECTION=sqlite
-DATABASE_URL=sqlite://storage/app/database.sqlite?mode=rwc
+DB_DATABASE=storage/app/database.sqlite
 ```
 
-Opsi `?mode=rwc` memerintahkan SQLite membuat berkas database otomatis saat koneksi pertama dibuka. Seluruh migrasi Taoh bekerja konsisten di PostgreSQL, MySQL, maupun SQLite.
+Taoh otomatis membuat file SQLite jika belum tersedia. Seluruh migrasi bekerja konsisten di PostgreSQL, MySQL, maupun SQLite.
 
 <a name="running-the-application"></a>
 ### Running the application

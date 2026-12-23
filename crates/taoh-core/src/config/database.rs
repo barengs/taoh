@@ -27,7 +27,7 @@ use crate::time::ExactDuration;
 /// | Field | Variable | Default |
 /// | --- | --- | --- |
 /// | `default` | `DB_CONNECTION` | `postgres` |
-/// | `connections` | `DATABASE_URL`, `DB_MAX_CONNECTIONS`, `DB_TIME_PRECISION`, `DB_READ_HOSTS`, `DB_WRITE_URL`, and `DB_STICKY` set up the default connection | None |
+/// | `connections` | `DATABASE_URL` / `DB_URL`, or discrete `DB_HOST`, `DB_PORT`, `DB_DATABASE` (`DB_NAME`), `DB_USERNAME` (`DB_USER`), `DB_PASSWORD`, `DB_SOCKET`, `DB_SSLMODE`, `DB_CHARSET`, plus `DB_MAX_CONNECTIONS`, `DB_TIME_PRECISION`, `DB_READ_HOSTS`, `DB_WRITE_URL`, and `DB_STICKY` | None |
 ///
 /// Reading the configuration doesn't open any database connection.
 ///
@@ -81,15 +81,24 @@ impl Database {
     ///
     /// | Variable | Setting |
     /// | --- | --- |
-    /// | `DATABASE_URL` | The URL, in `source` |
+    /// | `DATABASE_URL` / `DB_URL` | The full URL in `source` (takes precedence over discrete `DB_*` variables) |
+    /// | `DB_HOST` | Server host or IP address (defaults to `127.0.0.1` when creating a connection) |
+    /// | `DB_PORT` | Server TCP port (`5432` for PostgreSQL, `3306` for MySQL/MariaDB) |
+    /// | `DB_DATABASE` / `DB_NAME` | Database name, or SQLite file path / `:memory:` |
+    /// | `DB_USERNAME` / `DB_USER` | Database user name |
+    /// | `DB_PASSWORD` | Database password |
+    /// | `DB_SOCKET` | Unix domain socket path |
+    /// | `DB_SSLMODE` | TLS mode (`disable`, `prefer`, `require`, `verify-ca`, `verify-full`) |
+    /// | `DB_CHARSET` | MySQL / MariaDB character set (`utf8mb4`) |
     /// | `DB_MAX_CONNECTIONS` | `max_connections` |
     /// | `DB_TIME_PRECISION` | `time_precision` |
-    /// | `DB_READ_HOSTS` | `read`, as a comma-separated list of hosts such as `replica-1:5432,replica-2:5432`. An entry that contains `://`, such as `postgres://reader:secret@replica-3/app`, is a URL used as written. Other entries keep `DATABASE_URL`'s credentials, database, and options |
+    /// | `DB_READ_HOSTS` | `read`, as a comma-separated list of hosts such as `replica-1:5432,replica-2:5432`. An entry that contains `://`, such as `postgres://reader:secret@replica-3/app`, is a URL used as written. Other entries keep the source's credentials, database, and options |
     /// | `DB_WRITE_URL` | `write`, the URL that writes and transactions use |
     /// | `DB_STICKY` | `sticky` |
     ///
-    /// When no default connection is defined, `DATABASE_URL` defines one, and the other variables
-    /// do nothing without it.
+    /// When no default connection is defined, `DATABASE_URL` / `DB_URL` or any discrete `DB_*`
+    /// variable defines one for built-in drivers (`postgres`, `pgsql`, `postgresql`, `mysql`,
+    /// `mariadb`, `sqlite`).
     ///
     /// [`from_env`](Self::from_env) calls `apply_env` on the connections it starts with. If you
     /// define the default connection yourself, call `apply_env` again afterward:
@@ -105,7 +114,7 @@ impl Database {
     ///     database
     ///         .add_connection(
     ///             "postgres",
-    ///             ConnectionConfig::new("postgres://postgres@127.0.0.1/laravel"),
+    ///             ConnectionConfig::new("postgres://postgres@127.0.0.1/taoh"),
     ///         )
     ///         .apply_env(env);
     ///
@@ -113,7 +122,17 @@ impl Database {
     /// }
     /// ```
     pub fn apply_env(&mut self, env: &Env) -> &mut Self {
-        if let Some(mut url) = env.get::<String>("DATABASE_URL") {
+        let url = env.get::<String>("DATABASE_URL").or_else(|| env.get("DB_URL"));
+        // Read every variable first, so an invalid value is reported even without a default connection
+        // or when `DATABASE_URL` takes precedence over discrete variables.
+        let params = EnvParams::from_env(env);
+        let max_connections = env.get("DB_MAX_CONNECTIONS");
+        let time_precision = env.get("DB_TIME_PRECISION");
+        let read = env.get("DB_READ_HOSTS");
+        let write = env.get::<String>("DB_WRITE_URL");
+        let sticky = env.get("DB_STICKY");
+
+        if let Some(mut url) = url {
             if env.get::<bool>("LARAVEL_CLOUD").unwrap_or(false) {
                 normalize_cloud_credentials(&mut url);
             }
@@ -124,13 +143,17 @@ impl Database {
                     self.add_connection(name, ConnectionConfig::new(url));
                 }
             }
+        } else if !params.is_empty() {
+            match self.connections.get_mut(&self.default) {
+                Some(connection) => apply_env_params_to_source(&mut connection.source, &params),
+                None => {
+                    if let Some(source) = build_source_from_env(&self.default, &params) {
+                        let name = self.default.clone();
+                        self.add_connection(name, ConnectionConfig::from_source(source));
+                    }
+                }
+            }
         }
-        // Read every variable first, so an invalid value is reported even without a default connection...
-        let max_connections = env.get("DB_MAX_CONNECTIONS");
-        let time_precision = env.get("DB_TIME_PRECISION");
-        let read = env.get("DB_READ_HOSTS");
-        let write = env.get::<String>("DB_WRITE_URL");
-        let sticky = env.get("DB_STICKY");
 
         if let Some(connection) = self.connections.get_mut(&self.default) {
             connection.max_connections = max_connections.unwrap_or(connection.max_connections);
@@ -175,6 +198,287 @@ fn normalize_cloud_credentials(url: &mut String) {
     {
         let start = scheme.len() + 3;
         url.replace_range(start..start + credentials.len(), &credentials.replace('+', "%20"));
+    }
+}
+
+struct EnvParams {
+    host: Option<String>,
+    port: Option<u16>,
+    database: Option<String>,
+    username: Option<String>,
+    password: Option<String>,
+    socket: Option<String>,
+    ssl_mode: Option<SslMode>,
+    charset: Option<String>,
+}
+
+impl EnvParams {
+    fn from_env(env: &Env) -> Self {
+        Self {
+            host: env.get("DB_HOST"),
+            port: env.get("DB_PORT"),
+            database: env.get("DB_DATABASE").or_else(|| env.get("DB_NAME")),
+            username: env.get("DB_USERNAME").or_else(|| env.get("DB_USER")),
+            password: env.get("DB_PASSWORD"),
+            socket: env.get("DB_SOCKET"),
+            ssl_mode: env.get("DB_SSLMODE"),
+            charset: env.get("DB_CHARSET"),
+        }
+    }
+
+    const fn is_empty(&self) -> bool {
+        self.host.is_none()
+            && self.port.is_none()
+            && self.database.is_none()
+            && self.username.is_none()
+            && self.password.is_none()
+            && self.socket.is_none()
+            && self.ssl_mode.is_none()
+            && self.charset.is_none()
+    }
+}
+
+fn apply_env_params_to_source(source: &mut Source, params: &EnvParams) {
+    match source {
+        #[cfg(feature = "database-postgres")]
+        Source::Postgres(options) => apply_postgres_params(options, params),
+        #[cfg(feature = "database-mysql")]
+        Source::MySql(options) | Source::MariaDb(options) => apply_mysql_params(options, params),
+        #[cfg(feature = "database-sqlite")]
+        Source::Sqlite(options) => apply_sqlite_params(options, params),
+        Source::Url(url) => {
+            if url.starts_with("sqlite:") {
+                if let Some(database) = &params.database {
+                    *url = build_sqlite_url(database);
+                }
+                return;
+            }
+            if let Ok(mut parsed) = url::Url::parse(url)
+                && matches!(parsed.scheme(), "postgres" | "postgresql" | "mysql" | "mariadb")
+            {
+                apply_params_to_url(&mut parsed, params);
+                *url = parsed.into();
+            }
+        }
+    }
+}
+
+fn build_source_from_env(connection_name: &str, params: &EnvParams) -> Option<Source> {
+    match connection_name.to_ascii_lowercase().as_str() {
+        "postgres" | "postgresql" | "pgsql" => {
+            #[cfg(feature = "database-postgres")]
+            {
+                let mut options = PostgresOptions::new().host("127.0.0.1");
+                apply_postgres_params(&mut options, params);
+                Some(Source::Postgres(options))
+            }
+            #[cfg(not(feature = "database-postgres"))]
+            {
+                Some(Source::Url(build_network_url(
+                    "postgres",
+                    "127.0.0.1",
+                    5432,
+                    "postgres",
+                    params,
+                )))
+            }
+        }
+        "mysql" => {
+            #[cfg(feature = "database-mysql")]
+            {
+                let mut options = MySqlOptions::new().host("127.0.0.1");
+                apply_mysql_params(&mut options, params);
+                Some(Source::MySql(options))
+            }
+            #[cfg(not(feature = "database-mysql"))]
+            {
+                Some(Source::Url(build_network_url(
+                    "mysql",
+                    "127.0.0.1",
+                    3306,
+                    "root",
+                    params,
+                )))
+            }
+        }
+        "mariadb" => {
+            #[cfg(feature = "database-mysql")]
+            {
+                let mut options = MySqlOptions::new().host("127.0.0.1");
+                apply_mysql_params(&mut options, params);
+                Some(Source::MariaDb(options))
+            }
+            #[cfg(not(feature = "database-mysql"))]
+            {
+                Some(Source::Url(build_network_url(
+                    "mariadb",
+                    "127.0.0.1",
+                    3306,
+                    "root",
+                    params,
+                )))
+            }
+        }
+        "sqlite" => {
+            #[cfg(feature = "database-sqlite")]
+            {
+                let mut options = SqliteOptions::new();
+                apply_sqlite_params(&mut options, params);
+                Some(Source::Sqlite(options))
+            }
+            #[cfg(not(feature = "database-sqlite"))]
+            {
+                Some(Source::Url(build_sqlite_url(
+                    params.database.as_deref().unwrap_or(":memory:"),
+                )))
+            }
+        }
+        _ => None,
+    }
+}
+
+#[cfg(feature = "database-postgres")]
+fn apply_postgres_params(options: &mut PostgresOptions, params: &EnvParams) {
+    if let Some(host) = &params.host {
+        options.host.clone_from(host);
+    }
+    if let Some(port) = params.port {
+        options.port = port;
+    }
+    if let Some(database) = &params.database {
+        options.database = Some(database.clone());
+    }
+    if let Some(username) = &params.username {
+        options.username.clone_from(username);
+    }
+    if let Some(password) = &params.password {
+        options.password = Some(password.clone());
+    }
+    if let Some(socket) = &params.socket {
+        options.socket = Some(PathBuf::from(socket));
+    }
+    if let Some(ssl_mode) = params.ssl_mode {
+        options.ssl_mode = ssl_mode;
+    }
+}
+
+#[cfg(feature = "database-mysql")]
+fn apply_mysql_params(options: &mut MySqlOptions, params: &EnvParams) {
+    if let Some(host) = &params.host {
+        options.host.clone_from(host);
+    }
+    if let Some(port) = params.port {
+        options.port = port;
+    }
+    if let Some(database) = &params.database {
+        options.database = Some(database.clone());
+    }
+    if let Some(username) = &params.username {
+        options.username.clone_from(username);
+    }
+    if let Some(password) = &params.password {
+        options.password = Some(password.clone());
+    }
+    if let Some(socket) = &params.socket {
+        options.socket = Some(PathBuf::from(socket));
+    }
+    if let Some(ssl_mode) = params.ssl_mode {
+        options.ssl_mode = ssl_mode;
+    }
+    if let Some(charset) = &params.charset {
+        options.charset.clone_from(charset);
+    }
+}
+
+#[cfg(feature = "database-sqlite")]
+fn apply_sqlite_params(options: &mut SqliteOptions, params: &EnvParams) {
+    if let Some(database) = &params.database {
+        if database == ":memory:" {
+            options.in_memory = true;
+            options.filename = PathBuf::from(":memory:");
+        } else {
+            options.in_memory = false;
+            options.filename = PathBuf::from(database);
+            options.create_if_missing = true;
+        }
+    }
+}
+
+fn build_sqlite_url(database: &str) -> String {
+    if database == ":memory:" {
+        "sqlite::memory:".to_owned()
+    } else {
+        format!("sqlite://{database}?mode=rwc")
+    }
+}
+
+#[cfg(not(all(feature = "database-postgres", feature = "database-mysql")))]
+fn build_network_url(
+    scheme: &str,
+    default_host: &str,
+    default_port: u16,
+    default_username: &str,
+    params: &EnvParams,
+) -> String {
+    let mut parsed = url::Url::parse(&format!("{scheme}://{default_username}@{default_host}:{default_port}"))
+        .expect("default database URL is valid");
+    apply_params_to_url(&mut parsed, params);
+    parsed.into()
+}
+
+fn apply_params_to_url(parsed: &mut url::Url, params: &EnvParams) {
+    if let Some(host) = &params.host {
+        let formatted = if host.contains(':') && !host.starts_with('[') {
+            format!("[{host}]")
+        } else {
+            host.clone()
+        };
+        let _ = parsed.set_host(Some(&formatted));
+    }
+    if let Some(port) = params.port {
+        let _ = parsed.set_port(Some(port));
+    }
+    if let Some(username) = &params.username {
+        let _ = parsed.set_username(username);
+    }
+    if let Some(password) = &params.password {
+        let _ = parsed.set_password(Some(password));
+    }
+    if let Some(database) = &params.database {
+        parsed.set_path(&format!("/{database}"));
+    }
+
+    let is_postgres = matches!(parsed.scheme(), "postgres" | "postgresql");
+    let mut pairs: Vec<(String, String)> = parsed
+        .query_pairs()
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect();
+    let mut set_query = |key: &str, value: String| {
+        pairs.retain(|(existing, _)| existing != key);
+        pairs.push((key.to_owned(), value));
+    };
+    if let Some(ssl_mode) = params.ssl_mode {
+        set_query(
+            if is_postgres { "sslmode" } else { "ssl-mode" },
+            ssl_mode.as_str().to_owned(),
+        );
+    }
+    if let Some(socket) = &params.socket {
+        set_query(if is_postgres { "host" } else { "socket" }, socket.clone());
+    }
+    if !is_postgres
+        && let Some(charset) = &params.charset
+    {
+        set_query("charset", charset.clone());
+    }
+    if pairs.is_empty() {
+        parsed.set_query(None);
+    } else {
+        let mut serializer = url::form_urlencoded::Serializer::new(String::new());
+        for (key, value) in &pairs {
+            serializer.append_pair(key, value);
+        }
+        parsed.set_query(Some(&serializer.finish()));
     }
 }
 

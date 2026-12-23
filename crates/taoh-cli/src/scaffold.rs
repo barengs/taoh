@@ -63,12 +63,94 @@ impl DatabaseDriver {
         }
     }
 
-    pub fn default_url(self, app_name: &str) -> String {
+    pub fn env_block(self, app_name: &str) -> String {
         let db_name = app_name.replace('-', "_").to_ascii_lowercase();
         match self {
-            Self::Postgres => format!("postgres://postgres@127.0.0.1/{db_name}"),
-            Self::Mysql => format!("mysql://root@127.0.0.1:3306/{db_name}"),
-            Self::Sqlite => "sqlite://storage/app/database.sqlite?mode=rwc".to_owned(),
+            Self::Postgres => format!(
+                "DB_CONNECTION=postgres\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE={db_name}\nDB_USERNAME=postgres\nDB_PASSWORD=\n# DATABASE_URL="
+            ),
+            Self::Mysql => format!(
+                "DB_CONNECTION=mysql\nDB_HOST=127.0.0.1\nDB_PORT=3306\nDB_DATABASE={db_name}\nDB_USERNAME=root\nDB_PASSWORD=\n# DATABASE_URL="
+            ),
+            Self::Sqlite => "DB_CONNECTION=sqlite\n# DB_HOST=127.0.0.1\n# DB_PORT=5432\nDB_DATABASE=storage/app/database.sqlite\n# DB_USERNAME=\n# DB_PASSWORD=\n# DATABASE_URL=".to_owned(),
+        }
+    }
+
+    pub fn config_source(self, app_name: &str) -> String {
+        let db_name = app_name.replace('-', "_").to_ascii_lowercase();
+        match self {
+            Self::Postgres => format!(
+                r#"use taoh::config::database::{{ConnectionConfig, Database, PostgresOptions}};
+use taoh::config::{{self, Env}};
+
+#[config::section]
+fn database(env: &Env) -> Database {{
+    let mut database = Database::from_env(env);
+
+    database
+        .add_connection(
+            "postgres",
+            ConnectionConfig::postgres(
+                PostgresOptions::new()
+                    .host("127.0.0.1")
+                    .port(5432)
+                    .database("{db_name}")
+                    .username("postgres"),
+            ),
+        )
+        .apply_env(env);
+
+    database
+}}
+"#
+            ),
+            Self::Mysql => format!(
+                r#"use taoh::config::database::{{ConnectionConfig, Database, MySqlOptions}};
+use taoh::config::{{self, Env}};
+
+#[config::section]
+fn database(env: &Env) -> Database {{
+    let mut database = Database::from_env(env);
+
+    database
+        .add_connection(
+            "mysql",
+            ConnectionConfig::mysql(
+                MySqlOptions::new()
+                    .host("127.0.0.1")
+                    .port(3306)
+                    .database("{db_name}")
+                    .username("root"),
+            ),
+        )
+        .apply_env(env);
+
+    database
+}}
+"#
+            ),
+            Self::Sqlite => r#"use taoh::config::database::{ConnectionConfig, Database, SqliteOptions};
+use taoh::config::{self, Env};
+
+#[config::section]
+fn database(env: &Env) -> Database {
+    let mut database = Database::from_env(env);
+
+    database
+        .add_connection(
+            "sqlite",
+            ConnectionConfig::sqlite(
+                SqliteOptions::new()
+                    .filename("storage/app/database.sqlite")
+                    .create_if_missing(true),
+            ),
+        )
+        .apply_env(env);
+
+    database
+}
+"#
+            .to_owned(),
         }
     }
 }
@@ -101,41 +183,15 @@ pub fn create_project(name: &str, db: DatabaseDriver, source: &TaohSource) -> io
         .replace("\"database-postgres\"", &format!("\"{}\"", db.cargo_feature()));
     fs::write(&cargo_path, cargo)?;
 
-    let db_conn = db.connection_name();
-    let db_url = db.default_url(name);
-
     let db_config_path = target.join("src/config/database.rs");
     if db_config_path.exists() {
-        let db_config = format!(
-            r#"use taoh::config::database::{{ConnectionConfig, Database}};
-use taoh::config::{{self, Env}};
-
-#[config::section]
-fn database(env: &Env) -> Database {{
-    let mut database = Database::from_env(env);
-
-    database
-        .add_connection(
-            "{db_conn}",
-            ConnectionConfig::new("{db_url}"),
-        )
-        .apply_env(env);
-
-    database
-}}
-"#
-        );
-        fs::write(&db_config_path, db_config)?;
+        fs::write(&db_config_path, db.config_source(name))?;
     }
 
     let env_example_path = target.join(".env.example");
     if env_example_path.exists() {
-        let env_example = fs::read_to_string(&env_example_path)?
-            .replace("DB_CONNECTION=postgres", &format!("DB_CONNECTION={db_conn}"))
-            .replace(
-                "DATABASE_URL=postgres://postgres@127.0.0.1/taoh",
-                &format!("DATABASE_URL={db_url}"),
-            );
+        let default_block = "DB_CONNECTION=postgres\nDB_HOST=127.0.0.1\nDB_PORT=5432\nDB_DATABASE=taoh\nDB_USERNAME=postgres\nDB_PASSWORD=\n# DATABASE_URL=";
+        let env_example = fs::read_to_string(&env_example_path)?.replace(default_block, &db.env_block(name));
         fs::write(&env_example_path, &env_example)?;
 
         let env_content = env_example.replace("APP_NAME=Taoh", &format!("APP_NAME={name}"));

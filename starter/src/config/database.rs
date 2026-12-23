@@ -1,4 +1,4 @@
-use taoh::config::database::{ConnectionConfig, Database};
+use taoh::config::database::{ConnectionConfig, Database, PostgresOptions};
 use taoh::config::{self, Env};
 
 #[config::section]
@@ -8,7 +8,13 @@ fn database(env: &Env) -> Database {
     database
         .add_connection(
             "postgres",
-            ConnectionConfig::new("postgres://postgres@127.0.0.1/taoh"),
+            ConnectionConfig::postgres(
+                PostgresOptions::new()
+                    .host("127.0.0.1")
+                    .port(5432)
+                    .database("taoh")
+                    .username("postgres"),
+            ),
         )
         .apply_env(env);
 

@@ -43,7 +43,7 @@ export PATH="$HOME/.cargo/taoh/bin:$PATH"
 
 ```powershell
 # Windows (PowerShell)
-cargo install --root "$HOME\.cargo	aoh" --git https://github.com/barengs/taoh.git taoh-cli
+cargo install --root "$HOME\.cargo\taoh" --git https://github.com/barengs/taoh.git taoh-cli
 ```
 
 Pastikan CLI sudah siap:

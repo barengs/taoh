@@ -17,11 +17,42 @@
 <a name="configuration"></a>
 ## Configuration
 
-Konfigurasi database diatur di `.env` dan `src/config/database.rs`. Driver yang didukung dipilih melalui Cargo feature pada crate `taoh` di `Cargo.toml`:
+Konfigurasi database diatur melalui variabel terpisah di `.env` dan file `src/config/database.rs`. Driver yang didukung dipilih melalui Cargo feature pada crate `taoh` di `Cargo.toml`:
 
 - `database-postgres` *(default — `taoh new my-app` atau `--db postgres`)*
 - `database-mysql` *(MySQL / MariaDB — `taoh new my-app --db mysql`)*
 - `database-sqlite` *(SQLite — `taoh new my-app --db sqlite`)*
+
+### Variabel Environment Database
+
+```ini
+DB_CONNECTION=postgres
+DB_HOST=127.0.0.1
+DB_PORT=5432
+DB_DATABASE=taoh
+DB_USERNAME=postgres
+DB_PASSWORD=rahasia
+# Opsional:
+# DB_SSLMODE=prefer
+# DB_SOCKET=
+# DATABASE_URL=
+```
+
+| Variabel | Deskripsi | Default |
+| --- | --- | --- |
+| `DB_CONNECTION` | Nama koneksi default (`postgres`, `pgsql`, `mysql`, `mariadb`, `sqlite`) | `postgres` |
+| `DB_HOST` | Hostname atau alamat IP server database | `127.0.0.1` |
+| `DB_PORT` | Port TCP server database | `5432` (PostgreSQL), `3306` (MySQL/MariaDB) |
+| `DB_DATABASE` *(alias `DB_NAME`)* | Nama database atau path file SQLite (`:memory:` untuk in-memory) | Sesuai `src/config/database.rs` |
+| `DB_USERNAME` *(alias `DB_USER`)* | Username login database | `postgres` (PostgreSQL), `root` (MySQL/MariaDB) |
+| `DB_PASSWORD` | Password login database (kosongkan jika tanpa password) | Kosong |
+| `DB_SOCKET` | Path Unix domain socket (opsional) | Kosong |
+| `DB_SSLMODE` | Mode TLS: `disable`, `prefer`, `require`, `verify-ca`, `verify-full` | `prefer` |
+| `DB_CHARSET` | Character set khusus MySQL / MariaDB | `utf8mb4` |
+| `DATABASE_URL` *(alias `DB_URL`)* | URL koneksi penuh — jika diisi, menggantikan variabel `DB_*` terpisah | Kosong |
+
+> [!TIP]
+> Karena `DB_PASSWORD` dibaca langsung sebagai opsi driver terpisah, karakter khusus seperti `@`, `:`, `#`, `/`, atau `$` tidak perlu di-encode secara manual (cukup bungkus dengan tanda kutip tunggal di `.env`, mis. `DB_PASSWORD='p@ss$word'`).
 
 <a name="migrations"></a>
 ## Migrations

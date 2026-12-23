@@ -28,7 +28,7 @@ Gunakan tanda kutip ganda untuk nilai yang mengandung spasi, atau tanda kutip tu
 ```ini
 APP_NAME="Sekolah Terpadu"
 MAIL_FROM_NAME="${APP_NAME} Admin"
-DATABASE_URL='postgres://app:p@ss$word@127.0.0.1/sekolah'
+DB_PASSWORD='p@ss$word#123'
 ```
 
 <a name="determining-the-current-environment"></a>
