@@ -2,6 +2,8 @@ import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { clearError, fetchAppBootstrap } from '@/store/slices/appSlice';
 import { RustArtwork } from '@/welcome/artwork';
 
+import taohLogo from '../../images/taoh-logo.png';
+
 export default function Welcome() {
     const dispatch = useAppDispatch();
     const { name, taohVersion, environment, status, syncStatus, error } = useAppSelector((state) => state.app);
@@ -136,11 +138,8 @@ function ArrowIcon() {
 
 function TaohWordmark({ className = '' }: { className?: string }) {
     return (
-        <div className={`inline-flex items-center gap-2 ${className}`}>
-            <span className="inline-flex h-6 w-6 items-center justify-center rounded-sm bg-[#1b1b18] text-xs font-semibold text-white dark:bg-[#EDEDEC] dark:text-[#161615]">
-                T
-            </span>
-            <span className="text-base font-semibold tracking-tight text-zinc-900 dark:text-[#EDEDEC]">taoh</span>
+        <div className={`inline-flex items-center rounded-md dark:bg-white dark:px-2.5 dark:py-1.5 ${className}`}>
+            <img src={taohLogo} alt="TAOH" className="h-10 w-auto select-none" />
         </div>
     );
 }
