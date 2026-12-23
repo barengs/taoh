@@ -2,8 +2,9 @@ import { fileURLToPath, URL } from 'node:url';
 
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import laravel from 'laravel-vite-plugin';
 import { defineConfig, lazyPlugins } from 'vite-plus';
+
+import taoh from './vite/taoh-vite-plugin';
 
 export default defineConfig({
     lint: {
@@ -17,10 +18,9 @@ export default defineConfig({
         ignorePatterns: ['**/*.md', 'resources/views/**'],
     },
     plugins: lazyPlugins(() => [
-        laravel({
+        taoh({
             input: 'resources/js/app.tsx',
             refresh: ['resources/views/**'],
-            detectTls: false,
         }),
         react(),
         tailwindcss(),

@@ -7,9 +7,8 @@
 //! let tags = vite.tags(["resources/css/app.css", "resources/js/app.ts"]);
 //! ```
 //!
-//! While the Vite dev server runs, with the `laravel-vite-plugin` or
-//! `@inertiajs/vite`, the tags point at it. Otherwise they come from the
-//! build manifest.
+//! While the Vite dev server runs with the Taoh Vite plugin, the tags point at
+//! it. Otherwise they come from the build manifest.
 
 mod files;
 
@@ -54,7 +53,7 @@ static MANIFESTS: LazyLock<RwLock<HashMap<PathBuf, Loaded>>> = LazyLock::new(RwL
 /// (`public/hot` by default), and tags point at the dev server. Otherwise
 /// they are resolved from the build manifest: Vite's own,
 /// `public/build/.vite/manifest.json`, or `public/build/manifest.json`, where
-/// `laravel-vite-plugin` puts it.
+/// the Taoh Vite plugin puts it.
 #[derive(Debug, Clone)]
 pub struct Vite {
     public_dir: PathBuf,
@@ -139,7 +138,7 @@ impl Vite {
     }
 
     /// The path of the build manifest: Vite's own place for it, unless
-    /// there's none there but one where `laravel-vite-plugin` puts it.
+    /// there's none there but one where the Taoh Vite plugin puts it.
     pub fn manifest_path(&self) -> PathBuf {
         let [vite, plugin] = self.manifest_paths();
 
@@ -481,7 +480,7 @@ mod tests {
     }
 
     #[test]
-    fn manifests_are_found_where_laravel_vite_plugin_writes_them() {
+    fn manifests_are_found_where_taoh_vite_plugin_writes_them() {
         let dir = std::env::temp_dir().join(format!("vite-plugin-{}", std::process::id()));
         std::fs::create_dir_all(dir.join("build")).unwrap();
         std::fs::write(
