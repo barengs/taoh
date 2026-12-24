@@ -1,7 +1,7 @@
 use taoh::auth::Authenticate;
 use taoh::prelude::*;
 
-use crate::http::handlers::{auth, rbac, spa};
+use crate::http::handlers::{auth, monitor, rbac, spa, uploads};
 use crate::http::middleware::require_permission;
 
 pub fn routes(route: &mut Router) {
@@ -44,6 +44,25 @@ pub fn routes(route: &mut Router) {
         route
             .post("/users/{user}/roles", rbac::sync_user_roles)
             .middleware(require_permission("users.assign_roles"));
+    });
+
+    route.prefix("/api/uploads").middleware(Authenticate).group(|route| {
+        route.get("/", uploads::index);
+        route.post("/", uploads::store);
+        route.delete("/{name}", uploads::destroy);
+    });
+
+    route.prefix("/api/realtime").middleware(Authenticate).group(|route| {
+        route.get("/snapshot", monitor::realtime_snapshot);
+    });
+
+    route.prefix("/api/admin/monitor").middleware(Authenticate).group(|route| {
+        route
+            .get("/", monitor::show)
+            .middleware(require_permission("roles.view"));
+        route
+            .delete("/failed/{id}", monitor::destroy_failed_job)
+            .middleware(require_permission("roles.manage"));
     });
 
     route.fallback(spa::show);

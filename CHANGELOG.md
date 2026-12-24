@@ -5,6 +5,7 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **File Upload Tervalidasi, Real-time Telemetry & System/Queue Monitor**: endpoint `/api/uploads` (`UploadedFile` + isolasi per-user + sanitasi nama file), `/api/realtime/snapshot` (`useRealtimeSnapshot`), `/api/admin/monitor` + halaman `/admin/monitor` beserta komponen `FileUpload`.
 - **Full-Stack CRUD Generator (`taoh make:crud <Nama>`)**: membuat Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React sekaligus dalam satu perintah.
 - **Auth Lanjutan & Personal Access Tokens**: endpoint & halaman `/settings/profile` (edit profil, ganti password, buat/cabut Personal Access Token dengan SHA-256 via `taoh::hash::sha256_hex`).
 - **UI Kit Reusable & Manajemen User–Role RBAC**: `DataTable`, `Modal`, `FormField`, `ToastContainer` (`toastSlice`), endpoint `GET /api/rbac/users` & `DELETE /api/rbac/roles/{id}`, serta penugasan role per pengguna di `/admin/rbac`.

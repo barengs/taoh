@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### File Upload, Real-time & System Monitor
+- **Upload File Tervalidasi (`/api/uploads` + `<FileUpload />`)**: validasi ukuran hingga 5 MB lewat `UploadedFile`, sanitasi nama file, dan isolasi direktori per pengguna.
+- **Real-time Snapshot & Monitor (`/api/realtime/snapshot`, `/admin/monitor`)**: memantau kesehatan database, antrean `jobs`/`failed_jobs`, dan plugin aktif secara langsung.
+
 ### Full-Stack CRUD, Auth Lanjutan & UI Kit
 - **`taoh make:crud <Nama>`**: satu perintah untuk menghasilkan Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React.
 - **Profil, Ubah Password & Personal Access Tokens (`/settings/profile`)**: dukungan token API berbasis SHA-256 (`taoh::hash::sha256_hex`) untuk klien mobile/CLI.

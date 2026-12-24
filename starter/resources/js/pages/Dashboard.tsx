@@ -41,6 +41,12 @@ export default function Dashboard() {
                             >
                                 RBAC
                             </Link>
+                            <Link
+                                to="/admin/monitor"
+                                className="text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white"
+                            >
+                                Monitor
+                            </Link>
                         </nav>
                     </div>
 

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { ToastContainer } from '@/components/ui/ToastContainer';
+import SystemMonitor from '@/pages/admin/Monitor';
 import RbacAdmin from '@/pages/admin/Rbac';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
@@ -47,6 +48,8 @@ function RoutedViews() {
             document.title = `Profil · ${name}`;
         } else if (matchRoute('/admin/rbac', currentPath)) {
             document.title = `RBAC · ${name}`;
+        } else if (matchRoute('/admin/monitor', currentPath)) {
+            document.title = `Monitor · ${name}`;
         } else if (pluginRoute) {
             document.title = `${pluginRoute.title} · ${name}`;
         } else {
@@ -86,6 +89,14 @@ function RoutedViews() {
         return (
             <ProtectedRoute>
                 <RbacAdmin />
+            </ProtectedRoute>
+        );
+    }
+
+    if (matchRoute('/admin/monitor', currentPath)) {
+        return (
+            <ProtectedRoute>
+                <SystemMonitor />
             </ProtectedRoute>
         );
     }
