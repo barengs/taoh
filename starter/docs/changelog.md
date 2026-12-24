@@ -4,6 +4,11 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Full-Stack CRUD, Auth Lanjutan & UI Kit
+- **`taoh make:crud <Nama>`**: satu perintah untuk menghasilkan Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React.
+- **Profil, Ubah Password & Personal Access Tokens (`/settings/profile`)**: dukungan token API berbasis SHA-256 (`taoh::hash::sha256_hex`) untuk klien mobile/CLI.
+- **Manajemen User–Role RBAC & UI Kit**: komponen `DataTable`, `Modal`, `FormField`, dan `ToastContainer` siap pakai serta toggle penugasan role pengguna di `/admin/rbac`.
+
 ### Type-Safety & OpenAPI 3.1
 - **`taoh types:generate`**: men-generate otomatis file `resources/js/types/generated.ts` dari struct Rust (`#[taoh::input]`, `#[model]`, `#[derive(Serialize)]`) sehingga perubahan tipe backend langsung terdeteksi oleh TypeScript di frontend.
 - **OpenAPI 3.1 (`/api/openapi.json` & `/api/docs`)**: spesifikasi API otomatis disertai explorer ringan bawaan (otomatis disembunyikan di `APP_ENV=production` kecuali `OPENAPI_ENABLED=true`).

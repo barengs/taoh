@@ -1,12 +1,22 @@
 import { useEffect, useState, type FormEvent } from 'react';
 
 import { Can } from '@/components/Can';
+import { DataTable } from '@/components/ui/DataTable';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { Link } from '@/router';
+import { apiRequest } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { createPermission, createRole, fetchPermissions, fetchRoles } from '@/store/slices/rbacSlice';
+import { pushToast } from '@/store/slices/toastSlice';
 
 import taohLogo from '../../../images/taoh-logo.png';
+
+interface RbacUserRow {
+    id: number;
+    name: string;
+    email: string;
+    roles: string[];
+}
 
 export default function RbacAdmin() {
     const dispatch = useAppDispatch();
@@ -17,11 +27,33 @@ export default function RbacAdmin() {
     const [rolePermissions, setRolePermissions] = useState('');
     const [permissionName, setPermissionName] = useState('');
     const [notice, setNotice] = useState<string | null>(null);
+    const [users, setUsers] = useState<RbacUserRow[]>([]);
 
     useEffect(() => {
         void dispatch(fetchRoles());
         void dispatch(fetchPermissions());
+        void apiRequest<RbacUserRow[]>('/api/rbac/users')
+            .then(setUsers)
+            .catch(() => {});
     }, [dispatch]);
+
+    const handleToggleUserRole = async (userRow: RbacUserRow, role: string) => {
+        const nextRoles = userRow.roles.includes(role)
+            ? userRow.roles.filter((r) => r !== role)
+            : [...userRow.roles, role];
+        await apiRequest(`/api/rbac/users/${userRow.id}/roles`, {
+            method: 'POST',
+            body: JSON.stringify({ roles: nextRoles }),
+        });
+        setUsers((prev) => prev.map((u) => (u.id === userRow.id ? { ...u, roles: nextRoles } : u)));
+        dispatch(pushToast({ message: `Role untuk ${userRow.name} diperbarui.`, tone: 'success' }));
+    };
+
+    const handleDeleteRole = async (id: number, name: string) => {
+        await apiRequest(`/api/rbac/roles/${id}`, { method: 'DELETE' });
+        void dispatch(fetchRoles());
+        dispatch(pushToast({ message: `Role "${name}" dihapus.`, tone: 'info' }));
+    };
 
     const handleCreateRole = async (event: FormEvent) => {
         event.preventDefault();
@@ -116,7 +148,18 @@ export default function RbacAdmin() {
                                         key={role.id}
                                         className="rounded-sm border border-[#e3e3e0] p-3 dark:border-[#3E3A3A]"
                                     >
-                                        <div className="font-medium">{role.name}</div>
+                                        <div className="flex items-center justify-between font-medium">
+                                            <span>{role.name}</span>
+                                            <Can permission="roles.manage">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void handleDeleteRole(role.id, role.name)}
+                                                    className="cursor-pointer text-xs text-red-600 hover:underline"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            </Can>
+                                        </div>
                                         <div className="mt-1 flex flex-wrap gap-1.5">
                                             {role.permissions.map((perm) => (
                                                 <span
@@ -206,6 +249,51 @@ export default function RbacAdmin() {
                             </Can>
                         </section>
                     </div>
+
+                    <section className="mt-6 rounded-lg border border-[#e3e3e0] bg-white p-6 dark:border-[#3E3A3A] dark:bg-[#161615]">
+                        <h2 className="mb-4 text-sm font-semibold">Penugasan Role Pengguna ({users.length})</h2>
+                        <DataTable
+                            rows={users}
+                            getRowKey={(u) => u.id}
+                            searchPlaceholder="Cari nama atau email pengguna..."
+                            searchFilter={(u, q) =>
+                                u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+                            }
+                            columns={[
+                                {
+                                    key: 'name',
+                                    header: 'Pengguna',
+                                    render: (u) => <span className="font-medium">{u.name}</span>,
+                                },
+                                { key: 'email', header: 'Email', render: (u) => u.email },
+                                {
+                                    key: 'roles',
+                                    header: 'Role',
+                                    render: (u) => (
+                                        <div className="flex flex-wrap gap-1.5">
+                                            {availableRoles.map((r) => {
+                                                const active = u.roles.includes(r.name);
+                                                return (
+                                                    <button
+                                                        key={r.id}
+                                                        type="button"
+                                                        onClick={() => void handleToggleUserRole(u, r.name)}
+                                                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                                                            active
+                                                                ? 'bg-[#DC2626] text-white'
+                                                                : 'border border-[#e3e3e0] text-[#706f6c] hover:border-[#DC2626] dark:border-[#3E3A3A]'
+                                                        }`}
+                                                    >
+                                                        {r.name}
+                                                    </button>
+                                                );
+                                            })}
+                                        </div>
+                                    ),
+                                },
+                            ]}
+                        />
+                    </section>
                 </Can>
             </main>
         </div>

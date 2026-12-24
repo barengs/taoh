@@ -3,6 +3,7 @@ use taoh::auth::Authenticated;
 use taoh::http::Created;
 use taoh::prelude::*;
 use taoh::rbac::{DEFAULT_GUARD, HasRoles, Permission, Role, RoleWithPermissions};
+use taoh::routing::Params;
 
 use crate::models::User;
 
@@ -12,6 +13,15 @@ pub struct UserAccess {
     pub user_id: u64,
     pub roles: Vec<String>,
     pub permissions: Vec<String>,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UserWithRoles {
+    pub id: u64,
+    pub name: String,
+    pub email: String,
+    pub roles: Vec<String>,
 }
 
 #[taoh::input]
@@ -95,4 +105,27 @@ pub async fn sync_user_roles(
         roles,
         permissions,
     }))
+}
+
+pub async fn users_index() -> taoh::Result<Json<Vec<UserWithRoles>>> {
+    let users = User::query().order_by(User::id).limit(100).get().await?;
+    let mut rows = Vec::with_capacity(users.len());
+    for user in users {
+        let roles = user.role_names().await?;
+        rows.push(UserWithRoles {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roles,
+        });
+    }
+
+    Ok(Json(rows))
+}
+
+pub async fn roles_destroy(Params(id): Params<i64>) -> taoh::Result<Response> {
+    if !Role::delete_by_id(id).await? {
+        return Ok(StatusCode::NOT_FOUND.into_response());
+    }
+    Ok(StatusCode::NO_CONTENT.into_response())
 }

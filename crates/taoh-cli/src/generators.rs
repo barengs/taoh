@@ -3,6 +3,132 @@ use std::io;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub fn make_crud(name: &str) -> io::Result<String> {
+    make_crud_in(Path::new("."), name)
+}
+
+pub fn make_crud_in(root: &Path, name: &str) -> io::Result<String> {
+    validate_identifier(name)?;
+
+    let struct_name = to_pascal_case(name);
+    let module_name = to_snake_case(name);
+    let table_name = pluralize(&module_name);
+    let slice_name = format!("{module_name}Slice");
+    let page_name = format!("{struct_name}Page");
+
+    let mut summary = String::new();
+    summary.push_str(&make_model_in(root, name, true, true, true)?);
+    summary.push('\n');
+    summary.push_str(&make_handler_in(root, &table_name)?);
+
+    // Redux Toolkit slice
+    let slices_dir = root.join("resources/js/store/slices");
+    fs::create_dir_all(&slices_dir)?;
+    let slice_path = slices_dir.join(format!("{slice_name}.ts"));
+    if !slice_path.exists() {
+        let slice_src = format!(
+            r#"import {{ createAsyncThunk, createSlice }} from '@reduxjs/toolkit';
+
+import {{ apiRequest }} from '@/services/api';
+
+export interface {struct_name}Record {{
+    id: number;
+    name: string;
+}}
+
+export interface {struct_name}State {{
+    items: {struct_name}Record[];
+    status: 'idle' | 'loading' | 'succeeded' | 'failed';
+    error: string | null;
+}}
+
+const initialState: {struct_name}State = {{
+    items: [],
+    status: 'idle',
+    error: null,
+}};
+
+export const fetch{struct_name}s = createAsyncThunk<{struct_name}Record[]>('{table_name}/fetchAll', async () => {{
+    const res = await apiRequest<{{ data: {struct_name}Record[] }}>('/api/{table_name}');
+    return res.data;
+}});
+
+const {slice_name} = createSlice({{
+    name: '{table_name}',
+    initialState,
+    reducers: {{}},
+    extraReducers: (builder) => {{
+        builder
+            .addCase(fetch{struct_name}s.pending, (state) => {{
+                state.status = 'loading';
+                state.error = null;
+            }})
+            .addCase(fetch{struct_name}s.fulfilled, (state, action) => {{
+                state.items = action.payload;
+                state.status = 'succeeded';
+            }})
+            .addCase(fetch{struct_name}s.rejected, (state, action) => {{
+                state.status = 'failed';
+                state.error = action.error.message ?? 'Failed to load {table_name}.';
+            }});
+    }},
+}});
+
+export default {slice_name}.reducer;
+"#
+        );
+        fs::write(&slice_path, slice_src)?;
+        summary.push_str(&format!("\nCreated Redux slice at {}", slice_path.display()));
+    }
+
+    // React CRUD page
+    let pages_dir = root.join("resources/js/pages");
+    fs::create_dir_all(&pages_dir)?;
+    let page_path = pages_dir.join(format!("{page_name}.tsx"));
+    if !page_path.exists() {
+        let page_src = format!(
+            r#"import {{ useEffect, useState }} from 'react';
+
+import {{ apiRequest }} from '@/services/api';
+
+interface {struct_name}Item {{
+    id: number;
+    name: string;
+}}
+
+export default function {page_name}() {{
+    const [items, setItems] = useState<{struct_name}Item[]>([]);
+
+    useEffect(() => {{
+        void apiRequest<{{ data: {struct_name}Item[] }}>('/api/{table_name}').then((res) => setItems(res.data));
+    }}, []);
+
+    return (
+        <div className="mx-auto max-w-4xl px-6 py-10">
+            <h1 className="mb-4 text-2xl font-semibold">{struct_name}</h1>
+            <ul className="space-y-2 text-sm">
+                {{items.map((item) => (
+                    <li key={{item.id}} className="rounded-sm border border-[#e3e3e0] px-3 py-2">
+                        {{item.name}}
+                    </li>
+                ))}}
+            </ul>
+        </div>
+    );
+}}
+"#
+        );
+        fs::write(&page_path, page_src)?;
+        summary.push_str(&format!("\nCreated React page at {}", page_path.display()));
+    }
+
+    summary.push_str(&format!(
+        "\n\nNext steps:\n  1. Register `/api/{table_name}` routes in `src/routes/web.rs`\n  2. Run `taoh migrate` and `taoh types:generate`"
+    ));
+
+    Ok(summary)
+}
+
 pub fn make_model(name: &str, with_migration: bool, with_factory: bool, with_policy: bool) -> io::Result<String> {
     let base = Path::new(".");
     make_model_in(base, name, with_migration, with_factory, with_policy)
@@ -516,6 +642,12 @@ mod tests {
 
         make_command_in(&dir, "sync-reports").unwrap();
         assert!(dir.join("src/console/sync_reports.rs").exists());
+
+        make_crud_in(&dir, "Article").unwrap();
+        assert!(dir.join("src/models/article.rs").exists());
+        assert!(dir.join("src/http/handlers/articles.rs").exists());
+        assert!(dir.join("resources/js/store/slices/articleSlice.ts").exists());
+        assert!(dir.join("resources/js/pages/ArticlePage.tsx").exists());
 
         let _ = fs::remove_dir_all(&dir);
     }

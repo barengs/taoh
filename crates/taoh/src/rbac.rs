@@ -189,6 +189,12 @@ impl Role {
             .await
     }
 
+    /// Delete a role by primary key. Returns `true` if a row was removed.
+    pub async fn delete_by_id(id: i64) -> Result<bool> {
+        let deleted = db::table("roles").filter(col("id").eq(id)).delete().await?;
+        Ok(deleted > 0)
+    }
+
     /// Return all roles along with their assigned permission names.
     pub async fn all_with_permissions() -> Result<Vec<RoleWithPermissions>> {
         let roles = Self::all().await?;

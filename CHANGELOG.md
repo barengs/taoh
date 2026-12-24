@@ -5,6 +5,9 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Full-Stack CRUD Generator (`taoh make:crud <Nama>`)**: membuat Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React sekaligus dalam satu perintah.
+- **Auth Lanjutan & Personal Access Tokens**: endpoint & halaman `/settings/profile` (edit profil, ganti password, buat/cabut Personal Access Token dengan SHA-256 via `taoh::hash::sha256_hex`).
+- **UI Kit Reusable & Manajemen User–Role RBAC**: `DataTable`, `Modal`, `FormField`, `ToastContainer` (`toastSlice`), endpoint `GET /api/rbac/users` & `DELETE /api/rbac/roles/{id}`, serta penugasan role per pengguna di `/admin/rbac`.
 - **End-to-End TypeScript Codegen (`taoh types:generate`)**: men-generate otomatis interface TypeScript (`resources/js/types/generated.ts`) dari struct Rust `#[taoh::input]`, `#[model]`, dan `Serialize` lengkap dengan dukungan `camelCase`, `Option<T>`, `Vec<T>`, dan `#[serde(skip)]`.
 - **OpenAPI 3.1 & API Explorer (`/api/openapi.json`, `/api/docs`)**: endpoint spesifikasi OpenAPI 3.1.0 otomatis dan halaman explorer ringan (nonaktif di `production` kecuali `OPENAPI_ENABLED=true`).
 - **Hardening Keamanan & Supply Chain**: verifikasi `SHA256SUMS.txt` di `install.sh` / `install.ps1`, middleware `security_headers` + CSP nonce, allowlist `CORS_ALLOWED_ORIGINS`, proteksi channel privat `users.{id}`, serta pin commit SHA di GitHub Actions.

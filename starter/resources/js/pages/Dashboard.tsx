@@ -30,6 +30,12 @@ export default function Dashboard() {
                                 Dashboard
                             </Link>
                             <Link
+                                to="/settings/profile"
+                                className="text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white"
+                            >
+                                Profil & Token
+                            </Link>
+                            <Link
                                 to="/admin/rbac"
                                 className="text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white"
                             >

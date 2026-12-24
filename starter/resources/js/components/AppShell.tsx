@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
 
+import { ToastContainer } from '@/components/ui/ToastContainer';
 import RbacAdmin from '@/pages/admin/Rbac';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
 import Dashboard from '@/pages/Dashboard';
 import ErrorPage from '@/pages/Error';
+import ProfileSettings from '@/pages/settings/Profile';
 import Welcome from '@/pages/Welcome';
 import { matchPluginRoute } from '@/plugins';
 import { matchRoute, ProtectedRoute, RouterProvider, useNavigate } from '@/router';
@@ -41,6 +43,8 @@ function RoutedViews() {
             document.title = `Register · ${name}`;
         } else if (matchRoute('/dashboard', currentPath)) {
             document.title = `Dashboard · ${name}`;
+        } else if (matchRoute('/settings/profile', currentPath)) {
+            document.title = `Profil · ${name}`;
         } else if (matchRoute('/admin/rbac', currentPath)) {
             document.title = `RBAC · ${name}`;
         } else if (pluginRoute) {
@@ -66,6 +70,14 @@ function RoutedViews() {
         return (
             <ProtectedRoute>
                 <Dashboard />
+            </ProtectedRoute>
+        );
+    }
+
+    if (matchRoute('/settings/profile', currentPath)) {
+        return (
+            <ProtectedRoute>
+                <ProfileSettings />
             </ProtectedRoute>
         );
     }
@@ -97,6 +109,7 @@ export default function AppShell() {
     return (
         <RouterProvider>
             <RoutedViews />
+            <ToastContainer />
         </RouterProvider>
     );
 }

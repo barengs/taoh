@@ -54,6 +54,12 @@ enum Commands {
     /// Scaffold built-in RBAC (migration, middleware, REST API, Redux slice, and tests) in an existing Taoh app
     #[command(name = "make:rbac")]
     MakeRbac,
+    /// Generate a full-stack CRUD resource (model, migration, factory, policy, handler, Redux slice, and React page)
+    #[command(name = "make:crud")]
+    MakeCrud {
+        /// Resource name in singular PascalCase or snake_case (e.g. `Course` or `Article`)
+        name: String,
+    },
     /// Generate a new domain model (`src/models/<name>.rs`) with optional migration, factory, and policy
     #[command(name = "make:model")]
     MakeModel {
@@ -187,6 +193,7 @@ fn main() -> ExitCode {
             }
         }
         Some(Commands::MakeRbac) => print_result(scaffold::scaffold_rbac()),
+        Some(Commands::MakeCrud { name }) => print_result(generators::make_crud(&name)),
         Some(Commands::MakeModel {
             name,
             migration,

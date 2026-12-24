@@ -20,4 +20,6 @@
 
 pub(crate) use taoh_core::hash::*;
 #[doc(inline)]
-pub use taoh_core::hash::{MAX_PASSWORD_BYTES, Password, PasswordHash, PasswordTooLong, check, make, needs_rehash};
+pub use taoh_core::hash::{
+    MAX_PASSWORD_BYTES, Password, PasswordHash, PasswordTooLong, check, make, needs_rehash, sha256_hex,
+};

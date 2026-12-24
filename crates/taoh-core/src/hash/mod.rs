@@ -5,12 +5,22 @@ use std::ops::RangeInclusive;
 use std::str::FromStr;
 
 use bcrypt::{HashParts, Version};
+use sha2::{Digest as _, Sha256};
 
 use crate::context::{Context, Internals};
 use crate::error::Error;
 
 /// The rounds bcrypt accepts.
 const ROUNDS: RangeInclusive<u32> = 4..=31;
+
+/// Computes a lowercase hexadecimal SHA-256 digest of `input`.
+///
+/// Useful for hashing API tokens or verifying payload digests without storing plaintext values.
+#[must_use]
+pub fn sha256_hex(input: impl AsRef<[u8]>) -> String {
+    let digest = Sha256::digest(input.as_ref());
+    hex::encode(digest)
+}
 
 /// The rounds, if bcrypt accepts them.
 ///
