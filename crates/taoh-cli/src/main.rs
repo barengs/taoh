@@ -1,6 +1,7 @@
 mod doctor;
 mod generators;
 mod scaffold;
+mod typegen;
 mod upgrade;
 
 use std::env;
@@ -122,6 +123,13 @@ enum Commands {
     },
     /// Diagnose local Rust, Node.js, permissions, .env, and database connectivity
     Doctor,
+    /// Generate TypeScript interfaces from Rust `#[taoh::input]`, `#[model]`, and `Serialize` structs
+    #[command(name = "types:generate")]
+    TypesGenerate {
+        /// Output path relative to project root
+        #[arg(long, default_value = "resources/js/types/generated.ts")]
+        out: PathBuf,
+    },
     /// Run the development stack (Rust server + queue worker + Vite Plus)
     Dev,
     /// Build frontend assets and release backend binary
@@ -192,6 +200,7 @@ fn main() -> ExitCode {
         Some(Commands::MakeCommand { name }) => print_result(generators::make_command(&name)),
         Some(Commands::Upgrade { version }) => upgrade::run(version.as_deref()),
         Some(Commands::Doctor) => doctor::run(),
+        Some(Commands::TypesGenerate { out }) => print_result(typegen::generate_types(&out)),
         Some(Commands::MakePlugin {
             name,
             standalone_crate,

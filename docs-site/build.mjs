@@ -18,7 +18,10 @@ const BASE_PATH = (process.env.TAOH_DOCS_BASE || '').replace(/\/+$/, '');
 const NAV_GROUPS = [
     {
         title: 'Prologue',
-        items: [{ slug: 'documentation', label: 'Overview' }],
+        items: [
+            { slug: 'documentation', label: 'Overview' },
+            { slug: 'changelog', label: 'Release Notes & Changelog' },
+        ],
     },
     {
         title: 'Getting Started',
