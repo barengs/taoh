@@ -5,6 +5,7 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Ekosistem Plugin Lebih Kaya (`Plugin::migrations`, `Plugin::schedule`) & Plugin Referensi Resmi**: trait `taoh::plugin::Plugin` kini mendukung hook `migrations()` dan `schedule()`, dilengkapi `AuditLogPlugin` (`/api/plugins/audit-log`) dan `SettingsPlugin` (`/api/plugins/settings`).
 - **File Upload Tervalidasi, Real-time Telemetry & System/Queue Monitor**: endpoint `/api/uploads` (`UploadedFile` + isolasi per-user + sanitasi nama file), `/api/realtime/snapshot` (`useRealtimeSnapshot`), `/api/admin/monitor` + halaman `/admin/monitor` beserta komponen `FileUpload`.
 - **Full-Stack CRUD Generator (`taoh make:crud <Nama>`)**: membuat Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React sekaligus dalam satu perintah.
 - **Auth Lanjutan & Personal Access Tokens**: endpoint & halaman `/settings/profile` (edit profil, ganti password, buat/cabut Personal Access Token dengan SHA-256 via `taoh::hash::sha256_hex`).

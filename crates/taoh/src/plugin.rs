@@ -47,7 +47,18 @@ pub trait Plugin: Send + Sync + 'static {
         let _ = (config, env);
     }
 
-    /// Register services, routes, middleware, commands, views, events, or migrations.
+    /// Register database migrations bundled with this plugin.
+    #[cfg(feature = "database")]
+    fn migrations(&self, migrations: &mut crate::db::Migrations) {
+        let _ = migrations;
+    }
+
+    /// Register scheduled tasks owned by this plugin.
+    fn schedule(&self, schedule: &mut crate::schedule::Schedule) {
+        let _ = schedule;
+    }
+
+    /// Register services, routes, middleware, commands, views, or events.
     fn register(&self, app: &mut Registrar) {
         let _ = app;
     }
@@ -135,6 +146,9 @@ impl<P: Plugin> ServiceProvider for PluginProvider<P> {
 
     fn register(&self, app: &mut Registrar) {
         app.builder::<PluginRegistry>().push(self.0.meta());
+        #[cfg(feature = "database")]
+        self.0.migrations(app.migrations());
+        self.0.schedule(app.schedule());
         self.0.register(app);
     }
 

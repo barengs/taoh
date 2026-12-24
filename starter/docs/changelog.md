@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Ekosistem Plugin Lebih Kaya & Plugin Resmi
+- **Hook `Plugin::migrations` & `Plugin::schedule`**: plugin kini dapat mendaftarkan migrasi database dan task terjadwal secara langsung melalui trait `taoh::plugin::Plugin`.
+- **`AuditLogPlugin` & `SettingsPlugin`**: dua plugin referensi siap pakai di `src/plugins/` untuk mencatat audit log (`/api/plugins/audit-log`) dan menyimpan pengaturan dinamis (`/api/plugins/settings`).
+
 ### File Upload, Real-time & System Monitor
 - **Upload File Tervalidasi (`/api/uploads` + `<FileUpload />`)**: validasi ukuran hingga 5 MB lewat `UploadedFile`, sanitasi nama file, dan isolasi direktori per pengguna.
 - **Real-time Snapshot & Monitor (`/api/realtime/snapshot`, `/admin/monitor`)**: memantau kesehatan database, antrean `jobs`/`failed_jobs`, dan plugin aktif secara langsung.

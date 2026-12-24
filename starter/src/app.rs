@@ -12,7 +12,12 @@ pub fn configure() -> ApplicationBuilder {
     Application::configure()
         .with_migrations(migrations())
         .with_schema(taoh::db::schema!("database/schema"))
-        .with_plugin(plugins::SystemInfoPlugin)
+        .with_plugins(|plugins| {
+            plugins
+                .add(plugins::SystemInfoPlugin)
+                .add(plugins::AuditLogPlugin)
+                .add(plugins::SettingsPlugin);
+        })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
         })
