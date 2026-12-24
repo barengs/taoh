@@ -133,7 +133,11 @@ impl Database {
         let sticky = env.get("DB_STICKY");
 
         if let Some(mut url) = url {
-            if env.get::<bool>("LARAVEL_CLOUD").unwrap_or(false) {
+            if env
+                .get::<bool>("TAOH_CLOUD")
+                .or_else(|| env.get("LARAVEL_CLOUD"))
+                .unwrap_or(false)
+            {
                 normalize_cloud_credentials(&mut url);
             }
             match self.connections.get_mut(&self.default) {

@@ -44,6 +44,9 @@ enum Commands {
         /// Database driver to pre-configure (`postgres`, `mysql`, or `sqlite`)
         #[arg(long, value_enum, default_value_t = DatabaseDriver::Postgres)]
         db: DatabaseDriver,
+        /// Scaffold a minimal SPA starter (landing page only, without Auth/RBAC/Monitor UI pages)
+        #[arg(long)]
+        minimal: bool,
         /// Use a local `crates/taoh` path instead of the GitHub repository (for framework contributors)
         #[arg(long)]
         taoh_path: Option<PathBuf>,
@@ -167,14 +170,16 @@ fn main() -> ExitCode {
         Some(Commands::New {
             name,
             db,
+            minimal,
             taoh_path,
             taoh_tag,
         }) => {
             let source = TaohSource::from_args(taoh_path, taoh_tag);
-            match scaffold::create_project(&name, db, &source) {
+            match scaffold::create_project(&name, db, minimal, &source) {
                 Ok(target) => {
+                    let preset = if minimal { "minimal" } else { "full-stack" };
                     println!(
-                        "Created Taoh application at {} (database: {})",
+                        "Created Taoh application at {} (database: {}, preset: {preset})",
                         target.display(),
                         db.connection_name()
                     );

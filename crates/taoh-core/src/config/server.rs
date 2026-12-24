@@ -70,7 +70,9 @@ fn port_from_env(env: &Env) -> Option<u16> {
 }
 
 fn is_laravel_cloud(env: &Env) -> bool {
-    env.get("LARAVEL_CLOUD").unwrap_or(false)
+    env.get::<bool>("TAOH_CLOUD")
+        .or_else(|| env.get("LARAVEL_CLOUD"))
+        .unwrap_or(false)
 }
 
 #[cfg(test)]

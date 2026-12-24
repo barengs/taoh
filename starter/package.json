@@ -9,7 +9,8 @@
         "build": "vp build",
         "types:check": "tsc --noEmit",
         "check": "vp check",
-        "check:fix": "vp check --fix"
+        "check:fix": "vp check --fix",
+        "test:e2e": "npx playwright test"
     },
     "dependencies": {
         "@reduxjs/toolkit": "^2.16.0",

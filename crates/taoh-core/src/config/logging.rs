@@ -339,7 +339,7 @@ impl FromStr for LogChannel {
             "stderr" => Ok(Self::stderr()),
             "stdout" => Ok(Self::stdout()),
             "daily" => Ok(Self::daily()),
-            "laravel-cloud-socket" => Ok(Self::laravel_cloud_socket()),
+            "taoh-cloud-socket" | "laravel-cloud-socket" => Ok(Self::laravel_cloud_socket()),
             _ => Err(UnknownValue::new(value, "stderr, stdout, daily, laravel-cloud-socket")),
         }
     }

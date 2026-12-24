@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 
 import { ToastContainer } from '@/components/ui/ToastContainer';
+import { I18nProvider } from '@/i18n';
 import SystemMonitor from '@/pages/admin/Monitor';
 import RbacAdmin from '@/pages/admin/Rbac';
 import Login from '@/pages/auth/Login';
@@ -118,9 +119,11 @@ function RoutedViews() {
 
 export default function AppShell() {
     return (
-        <RouterProvider>
-            <RoutedViews />
-            <ToastContainer />
-        </RouterProvider>
+        <I18nProvider>
+            <RouterProvider>
+                <RoutedViews />
+                <ToastContainer />
+            </RouterProvider>
+        </I18nProvider>
     );
 }

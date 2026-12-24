@@ -4,6 +4,12 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Preset Minimal, i18n (`ID`/`EN`) & Playwright E2E
+- **`taoh new <nama> --minimal`**: preset starter ringan tanpa halaman Auth/RBAC/Monitor untuk aplikasi SPA/API ramping.
+- **i18n Bawaan (`ID | EN`)**: `I18nProvider`, hook `useTranslation`, dan tombol `<LanguageSwitcher />` di halaman utama.
+- **Playwright E2E (`npm run test:e2e`)**: skenario pengujian browser otomatis untuk alur Landing → Register → Dashboard → Profile → Logout & OpenAPI.
+- **Konfigurasi Cloud-Agnostic**: dukungan `TAOH_CLOUD` dan channel log `taoh-cloud-socket`.
+
 ### Ekosistem Plugin Lebih Kaya & Plugin Resmi
 - **Hook `Plugin::migrations` & `Plugin::schedule`**: plugin kini dapat mendaftarkan migrasi database dan task terjadwal secara langsung melalui trait `taoh::plugin::Plugin`.
 - **`AuditLogPlugin` & `SettingsPlugin`**: dua plugin referensi siap pakai di `src/plugins/` untuk mencatat audit log (`/api/plugins/audit-log`) dan menyimpan pengaturan dinamis (`/api/plugins/settings`).

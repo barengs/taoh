@@ -155,7 +155,7 @@ fn database(env: &Env) -> Database {
     }
 }
 
-pub fn create_project(name: &str, db: DatabaseDriver, source: &TaohSource) -> io::Result<PathBuf> {
+pub fn create_project(name: &str, db: DatabaseDriver, minimal: bool, source: &TaohSource) -> io::Result<PathBuf> {
     validate_name(name)?;
 
     let target = PathBuf::from(name);
@@ -169,11 +169,18 @@ pub fn create_project(name: &str, db: DatabaseDriver, source: &TaohSource) -> io
     fs::create_dir_all(&target)?;
 
     for (rel_path, bytes) in EMBEDDED_STARTER {
+        if minimal && is_optional_fullstack_file(rel_path) {
+            continue;
+        }
         let dst = target.join(rel_path);
         if let Some(parent) = dst.parent() {
             fs::create_dir_all(parent)?;
         }
         fs::write(&dst, bytes)?;
+    }
+
+    if minimal {
+        apply_minimal_preset(&target)?;
     }
 
     let cargo_path = target.join("Cargo.toml");
@@ -327,6 +334,80 @@ pub fn scaffold_rbac() -> io::Result<String> {
         "\nNext steps:\n  1. Implement `taoh::rbac::HasRoles` on your `User` model\n  2. Export `pub mod rbac;` in `src/http/middleware/mod.rs` and `src/http/handlers/mod.rs`\n  3. Register `/api/rbac/*` routes in `src/routes/web.rs` and `rbacReducer` in `resources/js/store/index.ts`\n  4. Run `taoh migrate` and `taoh rbac:list`",
     );
     Ok(out)
+}
+
+fn is_optional_fullstack_file(rel: &str) -> bool {
+    matches!(
+        rel,
+        "resources/js/pages/auth/Login.tsx"
+            | "resources/js/pages/auth/Register.tsx"
+            | "resources/js/pages/Dashboard.tsx"
+            | "resources/js/pages/settings/Profile.tsx"
+            | "resources/js/pages/admin/Rbac.tsx"
+            | "resources/js/pages/admin/Monitor.tsx"
+    )
+}
+
+fn apply_minimal_preset(target: &std::path::Path) -> io::Result<()> {
+    let app_shell = target.join("resources/js/components/AppShell.tsx");
+    if app_shell.exists() {
+        fs::write(
+            &app_shell,
+            r#"import { useEffect } from 'react';
+
+import { ToastContainer } from '@/components/ui/ToastContainer';
+import { I18nProvider } from '@/i18n';
+import ErrorPage from '@/pages/Error';
+import Welcome from '@/pages/Welcome';
+import { matchPluginRoute } from '@/plugins';
+import { RouterProvider, useNavigate } from '@/router';
+import { useAppDispatch, useAppSelector } from '@/store/hooks';
+import { fetchAppBootstrap } from '@/store/slices/appSlice';
+
+function RoutedViews() {
+    const dispatch = useAppDispatch();
+    const navigate = useNavigate();
+    const { name, taohVersion, currentPath } = useAppSelector((state) => state.app);
+
+    useEffect(() => {
+        if (!taohVersion) {
+            void dispatch(fetchAppBootstrap());
+        }
+    }, [dispatch, taohVersion]);
+
+    const pluginRoute = matchPluginRoute(currentPath);
+
+    useEffect(() => {
+        document.title = currentPath === '/' ? name : pluginRoute ? `${pluginRoute.title} · ${name}` : `404 · ${name}`;
+    }, [currentPath, name, pluginRoute]);
+
+    if (currentPath === '/') {
+        return <Welcome />;
+    }
+
+    if (pluginRoute) {
+        const PluginComponent = pluginRoute.component;
+        return <PluginComponent onNavigate={navigate} />;
+    }
+
+    return <ErrorPage error={{ status: 404, message: 'Not Found' }} onNavigateHome={() => navigate('/')} />;
+}
+
+export default function AppShell() {
+    return (
+        <I18nProvider>
+            <RouterProvider>
+                <RoutedViews />
+                <ToastContainer />
+            </RouterProvider>
+        </I18nProvider>
+    );
+}
+"#,
+        )?;
+    }
+
+    Ok(())
 }
 
 fn plugin_source(slug: &str, display_name: &str, struct_name: &str) -> String {

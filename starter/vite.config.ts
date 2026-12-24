@@ -8,7 +8,7 @@ import taoh from './vite/taoh-vite-plugin';
 
 export default defineConfig({
     lint: {
-        ignorePatterns: ['public/**', 'storage/**', 'target/**'],
+        ignorePatterns: ['public/**', 'storage/**', 'target/**', 'e2e/**', 'playwright.config.ts'],
         options: { denyWarnings: true, typeAware: true, typeCheck: true },
     },
     fmt: {

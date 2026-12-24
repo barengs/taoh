@@ -5,6 +5,11 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Preset `taoh new --minimal`, i18n (`ID`/`EN`), Playwright E2E & Cloud-Agnostic Core (`TAOH_CLOUD`)**:
+  - Flag `--minimal` pada `taoh new` untuk proyek SPA ringan tanpa halaman Auth/RBAC/Monitor.
+  - Dukungan multi-bahasa ringan (`resources/js/i18n/`, `useTranslation`, `<LanguageSwitcher />` `ID | EN`).
+  - Suite uji E2E browser Playwright (`starter/e2e/app.spec.ts`, `playwright.config.ts`, `npm run test:e2e`).
+  - Dukungan variabel environment cloud-agnostic `TAOH_CLOUD` & channel `taoh-cloud-socket` di `taoh-core`.
 - **Ekosistem Plugin Lebih Kaya (`Plugin::migrations`, `Plugin::schedule`) & Plugin Referensi Resmi**: trait `taoh::plugin::Plugin` kini mendukung hook `migrations()` dan `schedule()`, dilengkapi `AuditLogPlugin` (`/api/plugins/audit-log`) dan `SettingsPlugin` (`/api/plugins/settings`).
 - **File Upload Tervalidasi, Real-time Telemetry & System/Queue Monitor**: endpoint `/api/uploads` (`UploadedFile` + isolasi per-user + sanitasi nama file), `/api/realtime/snapshot` (`useRealtimeSnapshot`), `/api/admin/monitor` + halaman `/admin/monitor` beserta komponen `FileUpload`.
 - **Full-Stack CRUD Generator (`taoh make:crud <Nama>`)**: membuat Model, Migration, Factory, Policy, CRUD Handler, Redux Slice, dan halaman React sekaligus dalam satu perintah.
