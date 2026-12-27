@@ -1,3 +1,5 @@
+import { reportBackendApiError } from '@/services/devErrors';
+
 export class ApiError extends Error {
     public readonly status: number;
     public readonly payload: unknown;
@@ -47,6 +49,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     const body: unknown = isJson ? await response.json() : await response.text();
 
     if (!response.ok) {
+        if (import.meta.env.DEV && response.status >= 500) {
+            reportBackendApiError(response.status, method, path, body);
+        }
+
         const message =
             typeof body === 'object' && body !== null && 'message' in body && typeof body.message === 'string'
                 ? body.message

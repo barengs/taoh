@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 use axum::response::{Html, IntoResponse, Response};
 use http::{HeaderMap, HeaderName};
-use serde_json::{Value, json};
+use serde_json::json;
 
 use self::report::PendingError;
 use crate::error::{Error, ErrorInternals as _};
@@ -451,22 +451,12 @@ impl ErrorHandler {
         let message = Reporter::public_message_for(error, status, cause, self.debug);
 
         if request.expects_json() {
-            let mut body = json!({ "message": message });
-
             if self.debug && is_failure {
-                body["error"] = Value::from(error.type_name());
-                if let Some((file, line)) = origin(error) {
-                    body["file"] = Value::from(file);
-                    body["line"] = Value::from(line);
-                }
-                body["causes"] = error
-                    .chain()
-                    .skip(1)
-                    .map(|cause| Value::from(crate::error::message(cause)))
-                    .collect();
+                let body = page::debug_json(error, status, request, &message);
+                return (status, axum::Json(body)).into_response();
             }
 
-            return (status, axum::Json(body)).into_response();
+            return (status, axum::Json(json!({ "message": message }))).into_response();
         }
 
         if self.debug && is_failure {

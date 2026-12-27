@@ -189,6 +189,13 @@ toast.error('Gagal menyimpan data.');
 toast.info('Sinkronisasi selesai.');
 ```
 
+### Development Bug Inspector (`DevErrorBoundary` & `DevErrorOverlay`)
+
+Pada mode development (`taoh dev` / `import.meta.env.DEV`), Taoh otomatis menyajikan bug secara terstruktur tanpa *white screen*:
+
+- **`DevErrorBoundary`** (`resources/js/components/DevErrorBoundary.tsx`) menangkap crash render React dan menampilkan pesan error, potongan baris kode TypeScript/JSX yang bermasalah, stack trace (`APP` vs `VENDOR`), component stack, serta tombol salin Markdown. Di produksi, otomatis menampilkan halaman 500 yang aman.
+- **`DevErrorOverlay`** (`resources/js/components/DevErrorOverlay.tsx`) menangkap error API `5xx` (termasuk detail **SQL & Database Error** + saran perbaikan + baris kode Rust dari backend saat `APP_DEBUG=true`) serta runtime error JS / unhandled promise rejection dalam modal inspektor interaktif.
+
 <a name="styling-with-tailwind-css-v4"></a>
 ## Styling with Tailwind CSS v4
 

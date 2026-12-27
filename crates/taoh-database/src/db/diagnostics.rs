@@ -131,6 +131,168 @@ fn summary(error: &(dyn std::error::Error + 'static)) -> Option<crate::foundatio
 
 inventory::submit! { crate::foundation::telemetry::Summarizer(summary) }
 
+fn extract_sql_error(error: &crate::Error) -> Option<crate::errors::SqlErrorInfo> {
+    use super::driver::ErrorKind;
+    use crate::errors::{SqlBindingInfo, SqlErrorInfo};
+
+    let db_error = error.downcast_ref::<DatabaseError>();
+    let server = db_error.and_then(DatabaseError::as_server_error);
+
+    let code = server.and_then(|s| {
+        s.code
+            .clone()
+            .or_else(|| s.mysql_errno.map(|errno| errno.to_string()))
+    });
+    let constraint = server.and_then(|s| s.constraint.clone());
+    let kind_enum = server.map(|s| s.kind);
+    let kind = kind_enum.and_then(|k| match k {
+        ErrorKind::Other => None,
+        other => Some(format!("{other:?}")),
+    });
+
+    if let Some(query_err) = error.downcast_ref::<QueryError>() {
+        let bindings = query_err
+            .query
+            .bindings
+            .iter()
+            .map(|b| SqlBindingInfo {
+                type_name: b.type_name.to_owned(),
+                value: b.value.clone(),
+            })
+            .collect();
+        let elapsed_us = u64::try_from(query_err.query.elapsed.as_micros()).ok();
+        let hint = sql_developer_hint(kind_enum, code.as_deref(), &query_err.reason, db_error);
+
+        return Some(SqlErrorInfo {
+            reason: query_err.reason.clone(),
+            sql: query_err.query.sql.clone(),
+            connection: query_err.query.connection.clone(),
+            driver: query_err.query.driver.to_string(),
+            code,
+            constraint,
+            kind,
+            bindings,
+            elapsed_us,
+            hint,
+        });
+    }
+
+    let db_error = db_error?;
+    let reason = server.map_or_else(|| db_error.to_string(), |s| s.message.clone());
+    let hint = sql_developer_hint(kind_enum, code.as_deref(), &reason, Some(db_error));
+
+    Some(SqlErrorInfo {
+        reason,
+        sql: String::new(),
+        connection: String::new(),
+        driver: String::new(),
+        code,
+        constraint,
+        kind,
+        bindings: Vec::new(),
+        elapsed_us: None,
+        hint,
+    })
+}
+
+fn sql_developer_hint(
+    kind: Option<super::driver::ErrorKind>,
+    code: Option<&str>,
+    reason: &str,
+    db_error: Option<&DatabaseError>,
+) -> Option<String> {
+    use super::driver::ErrorKind;
+
+    match kind {
+        Some(ErrorKind::UniqueViolation) => {
+            return Some(
+                "Data duplikat melanggar constraint UNIQUE / PRIMARY KEY. Periksa data sebelum insert/update atau gunakan validasi unique."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::ForeignKeyViolation) => {
+            return Some(
+                "Pelanggaran FOREIGN KEY. Pastikan record induk tersedia atau tangani relasi anak sebelum menghapus."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::NotNullViolation) => {
+            return Some(
+                "Kolom NOT NULL menerima nilai kosong (NULL). Pastikan field wajib diisi atau memiliki nilai default."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::CheckViolation) => {
+            return Some("Nilai tidak memenuhi aturan CHECK constraint pada tabel database.".to_owned());
+        }
+        Some(ErrorKind::Deadlock | ErrorKind::SerializationFailure) => {
+            return Some(
+                "Terjadi deadlock / konflik transaksi konkuren. Pertimbangkan retry transaksi atau urutkan akses baris secara konsisten."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::LostConnection) => {
+            return Some(
+                "Koneksi ke server database terputus. Periksa status service database dan konfigurasi DB_HOST / DB_PORT."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::Busy | ErrorKind::Locked) => {
+            return Some(
+                "Database SQLite sedang terkunci (busy/locked). Pastikan transaksi ditutup cepat atau aktifkan WAL mode."
+                    .to_owned(),
+            );
+        }
+        Some(ErrorKind::Other) | None => {}
+    }
+
+    if let Some(DatabaseError::PoolTimedOut) = db_error {
+        return Some("Waktu tunggu koneksi pool habis. Periksa koneksi database yang menggantung atau naikkan batas pool.".to_owned());
+    }
+    if let Some(DatabaseError::ColumnNotFound(col)) = db_error {
+        return Some(format!(
+            "Kolom `{col}` tidak ada pada hasil SELECT. Pastikan nama kolom di struct model cocok dengan query."
+        ));
+    }
+    if let Some(DatabaseError::ColumnDecode { index, .. }) = db_error {
+        return Some(format!(
+            "Gagal mendecode kolom `{index}` ke tipe Rust. Periksa tipe kolom SQL vs tipe field struct (mis. Option<T>, i64, String)."
+        ));
+    }
+
+    let lower = reason.to_ascii_lowercase();
+    if matches!(code, Some("42P01" | "1146"))
+        || lower.contains("does not exist") && lower.contains("relation")
+        || lower.contains("no such table")
+        || lower.contains("doesn't exist")
+    {
+        return Some("Tabel belum ada di database. Jalankan `taoh migrate` atau periksa nama tabel pada query.".to_owned());
+    }
+    if matches!(code, Some("42703" | "1054"))
+        || lower.contains("no such column")
+        || (lower.contains("column") && lower.contains("does not exist"))
+        || lower.contains("unknown column")
+    {
+        return Some("Kolom tidak ditemukan pada tabel. Periksa nama kolom atau jalankan migrasi terbaru (`taoh migrate`).".to_owned());
+    }
+    if matches!(code, Some("42601" | "1064")) || lower.contains("syntax error") {
+        return Some("Kesalahan sintaks SQL. Periksa klausa, tanda kutip, atau placeholder parameter ($1 / ?) pada query.".to_owned());
+    }
+    if matches!(code, Some("42501" | "1142")) || lower.contains("permission denied") {
+        return Some("Hak akses database ditolak. Periksa `DB_USERNAME` di `.env` atau berikan GRANT privilege pada schema/tabel.".to_owned());
+    }
+    if matches!(code, Some("3D000" | "1049")) || lower.contains("unknown database") {
+        return Some("Database belum dibuat. Buat database sesuai `DB_DATABASE` di `.env` lalu jalankan `taoh migrate`.".to_owned());
+    }
+    if matches!(code, Some("22P02")) || lower.contains("invalid input syntax") {
+        return Some("Format tipe data input tidak sesuai tipe kolom SQL (mis. teks dikirim ke kolom integer/UUID).".to_owned());
+    }
+
+    None
+}
+
+inventory::submit! { crate::errors::SqlErrorExtractor(extract_sql_error) }
+
 type Listener = Arc<dyn Fn(&QueryInfo) + Send + Sync>;
 type Before = Arc<dyn Fn(&QueryInfo) -> Result<()> + Send + Sync>;
 type BeforeTransaction = Arc<dyn Fn(&str, usize) -> Result<()> + Send + Sync>;

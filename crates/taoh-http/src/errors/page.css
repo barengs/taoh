@@ -9,6 +9,23 @@
     color: #1c1917;
     text-align: left;
 }
+.taoh-error .taoh-stripe {
+    height: 4px;
+    width: 100%;
+    background: repeating-linear-gradient(90deg, #dc2626 0 28px, #ffffff 28px 44px);
+}
+.taoh-error .taoh-brand { color: #dc2626; font-weight: 700; }
+.taoh-error .copy-btn {
+    cursor: pointer;
+    border-radius: .375rem;
+    border: 1px solid #e5e5e5;
+    background: #fff;
+    color: #171717;
+    padding: .35rem .75rem;
+    font-size: .75rem;
+    font-weight: 500;
+}
+.taoh-error .copy-btn:hover { border-color: #dc2626; color: #dc2626; }
 .taoh-error .center {
     min-height: 100%;
     display: flex;
@@ -49,6 +66,50 @@
 .taoh-error.debug .source-line[aria-current] { background: #fecdd3; }
 .taoh-error.debug .line-number { display: inline-block; width: 3rem; margin-right: 1.5rem; color: #737373; user-select: none; }
 .taoh-error.debug .source-unavailable { padding: 1rem; }
+
+.taoh-error.debug .sql-panel { background: #fff; }
+.taoh-error.debug .sql-meta { padding: .75rem 1rem; border-bottom: 1px solid #f0f0f0; }
+.taoh-error.debug .sql-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: .15rem .5rem;
+    border-radius: .375rem;
+    background: #f5f5f4;
+    color: #44403c;
+    font-size: .72rem;
+}
+.taoh-error.debug .sql-pill-driver { background: #dc2626; color: #fff; font-weight: 600; }
+.taoh-error.debug .sql-pill-code { background: #fee2e2; color: #991b1b; font-weight: 600; }
+.taoh-error.debug .sql-reason { padding: .85rem 1rem; color: #b91c1c; border-bottom: 1px solid #f5f5f4; overflow-wrap: anywhere; }
+.taoh-error.debug .sql-code { padding: 1rem; background: #18181b; color: #f4f4f5; overflow-x: auto; }
+.taoh-error.debug .sql-code pre { margin: 0; white-space: pre-wrap; word-break: break-word; }
+.taoh-error.debug .sql-bindings { padding: .65rem 1rem; background: #fafaf9; border-top: 1px solid #f0f0f0; color: #525252; overflow-wrap: anywhere; }
+.taoh-error.debug .sql-hint { padding: .75rem 1rem; background: #fef2f2; border-top: 1px solid #fecaca; color: #7f1d1d; }
+
+.taoh-error.debug .stack-list { list-style: none; margin: 0; padding: 0; }
+.taoh-error.debug .stack-frame {
+    display: flex;
+    align-items: flex-start;
+    gap: .75rem;
+    padding: .6rem 1rem;
+    border-top: 1px solid #f0f0f0;
+    color: #737373;
+}
+.taoh-error.debug .stack-frame.in-app { background: #fff5f5; color: #171717; }
+.taoh-error.debug .stack-badge {
+    flex-shrink: 0;
+    padding: .1rem .4rem;
+    border-radius: .25rem;
+    font-size: .65rem;
+    font-weight: 700;
+    background: #e5e5e5;
+    color: #525252;
+}
+.taoh-error.debug .stack-badge-app { background: #dc2626; color: #fff; }
+.taoh-error.debug .stack-frame-body { min-width: 0; overflow-wrap: anywhere; }
+.taoh-error.debug .stack-fn { font-weight: 600; }
+.taoh-error.debug .stack-loc { color: #737373; margin-top: .15rem; }
+
 .taoh-error.debug .context-row { min-height: 2.5rem; padding: .5rem 0; }
 .taoh-error.debug .context-row dt { flex-shrink: 0; }
 .taoh-error.debug .context-row dd { min-width: 0; max-width: 70%; overflow-wrap: anywhere; }
@@ -61,10 +122,24 @@
 }
 @media (prefers-color-scheme: dark) {
     .taoh-error { background: #0c0a09; color: #e7e5e4; }
+    .taoh-error .copy-btn { background: #1f1f1f; border-color: #3f3f46; color: #f4f4f5; }
+    .taoh-error .copy-btn:hover { border-color: #f87171; color: #f87171; }
     .taoh-error .center strong { color: #fafaf9; }
     .taoh-error.debug { background: #171717; color: #fff; }
     .taoh-error.debug .source-line:nth-child(even) { background: #ffffff05; }
     .taoh-error.debug .source-line[aria-current] { background: #881337; }
     .taoh-error.debug .source-line[aria-current] .line-number { color: #fff; }
     .taoh-error.debug .syntax-token { color: var(--shiki-dark) !important; }
+    .taoh-error.debug .sql-panel { background: #1c1c1a; }
+    .taoh-error.debug .sql-meta { border-color: #2e2e2c; }
+    .taoh-error.debug .sql-pill { background: #27272a; color: #d4d4d8; }
+    .taoh-error.debug .sql-pill-code { background: #450a0a; color: #fca5a5; }
+    .taoh-error.debug .sql-reason { color: #fca5a5; border-color: #2e2e2c; }
+    .taoh-error.debug .sql-code { background: #09090b; color: #f4f4f5; }
+    .taoh-error.debug .sql-bindings { background: #18181b; border-color: #2e2e2c; color: #a1a1aa; }
+    .taoh-error.debug .sql-hint { background: #2a1215; border-color: #7f1d1d; color: #fecaca; }
+    .taoh-error.debug .stack-frame { border-color: #2e2e2c; color: #a1a1aa; }
+    .taoh-error.debug .stack-frame.in-app { background: #261416; color: #fff; }
+    .taoh-error.debug .stack-badge { background: #27272a; color: #a1a1aa; }
+    .taoh-error.debug .stack-loc { color: #a1a1aa; }
 }

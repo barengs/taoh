@@ -5,6 +5,10 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Development Bug Inspector (Backend Rust, SQL Diagnostics & Frontend React)**:
+  - **SQL & Database Error Diagnostics** (`taoh-core` + `taoh-database` + `taoh-http`): panel khusus kesalahan SQL pada HTML Debug Page dan payload JSON `5xx` mode development (`APP_DEBUG=true`) berisi query SQL, driver, koneksi, SQLSTATE/kode error, constraint, bindings terproteksi, durasi, serta **Saran Perbaikan** otomatis (tabel/kolom belum dimigrasi, syntax error, unique/FK/NOT NULL violation, permission denied, dll.).
+  - **Code Frame & Stack Trace Multi-Frame**: menyorot baris kode Rust bermasalah (`source.lines`) dan daftar stack frame (`APP` vs `VENDOR`) lengkap dengan tombol **Salin Laporan Bug (Markdown)**; otomatis disembunyikan total saat `APP_DEBUG=false`.
+  - **Frontend `DevErrorBoundary` & `DevErrorOverlay`**: menangkap crash render React (tanpa white screen), runtime JS error, unhandled promise rejection, serta error API `5xx`/SQL dari backend secara otomatis di mode dev, menampilkan potongan baris kode sumber TypeScript/JSX maupun Rust yang bermasalah.
 - **Seeder Generator (`taoh make:seeder`), Default `UserSeeder`, TanStack Table & React Toastify**:
   - Perintah CLI `taoh make:seeder <Nama>` (dan flag `-s`/`--seeder` pada `taoh make:model`) untuk membuat file seeder data uji di `database/seeders/`.
   - `UserSeeder` bawaan (`database/seeders/user_seeder.rs`) yang idempoten untuk mengisi akun uji (`admin@example.com`, `manager@example.com`, `test@example.com`, plus 5 user sample).

@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
 
 import AppShell from '@/components/AppShell';
+import { DevErrorBoundary } from '@/components/DevErrorBoundary';
 import { store } from '@/store';
 import { fetchAppBootstrap } from '@/store/slices/appSlice';
 
@@ -16,9 +17,11 @@ if (!rootElement) {
 
 createRoot(rootElement).render(
     <StrictMode>
-        <Provider store={store}>
-            <AppShell />
-        </Provider>
+        <DevErrorBoundary>
+            <Provider store={store}>
+                <AppShell />
+            </Provider>
+        </DevErrorBoundary>
     </StrictMode>,
 );
 

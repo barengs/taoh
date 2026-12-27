@@ -9,16 +9,20 @@
 </head>
 <body>
 <div class="taoh-error debug font-sans antialiased bg-neutral-50 dark:bg-neutral-900 dark:text-white scheme-light-dark">
+    <div class="taoh-stripe" aria-hidden="true"></div>
     <main class="min-h-dvh">
         <section class="w-full max-w-7xl mx-auto px-6 border-x border-dashed border-neutral-300 dark:border-white/[9%]">
-            <div class="flex items-center gap-2 h-[56px]">
-                <div class="w-[18px] h-[18px] flex items-center justify-center bg-rose-500 rounded-md" aria-hidden="true">
-                    <svg width="2" height="10" class="text-white" viewBox="0 0 2 10" fill="none" xmlns="http://www.w3.org/2000/svg">
-                        <path d="M1.00006 6.3188C1.41416 6.3188 1.75006 5.98295 1.75006 5.56885V1.43115C1.75006 1.01705 1.41416 0.681152 1.00006 0.681152C0.585961 0.681152 0.250061 1.01705 0.250061 1.43115V5.56885C0.250061 5.98295 0.585961 6.3188 1.00006 6.3188Z" fill="currentColor"/>
-                        <path d="M1.00006 9.41699C1.55235 9.41699 2.00007 8.96929 2.00007 8.41699C2.00007 7.86469 1.55235 7.41699 1.00006 7.41699C0.447781 7.41699 6.10352e-05 7.86469 6.10352e-05 8.41699C6.10352e-05 8.96929 0.447781 9.41699 1.00006 9.41699Z" fill="currentColor"/>
-                    </svg>
+            <div class="flex items-center justify-between gap-4 h-[56px]">
+                <div class="flex items-center gap-2">
+                    <div class="w-[18px] h-[18px] flex items-center justify-center bg-rose-500 rounded-md" aria-hidden="true">
+                        <svg width="2" height="10" class="text-white" viewBox="0 0 2 10" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M1.00006 6.3188C1.41416 6.3188 1.75006 5.98295 1.75006 5.56885V1.43115C1.75006 1.01705 1.41416 0.681152 1.00006 0.681152C0.585961 0.681152 0.250061 1.01705 0.250061 1.43115V5.56885C0.250061 5.98295 0.585961 6.3188 1.00006 6.3188Z" fill="currentColor"/>
+                            <path d="M1.00006 9.41699C1.55235 9.41699 2.00007 8.96929 2.00007 8.41699C2.00007 7.86469 1.55235 7.41699 1.00006 7.41699C0.447781 7.41699 6.10352e-05 7.86469 6.10352e-05 8.41699C6.10352e-05 8.96929 0.447781 9.41699 1.00006 9.41699Z" fill="currentColor"/>
+                        </svg>
+                    </div>
+                    <div class="font-medium text-sm text-neutral-900 dark:text-white">{status_title}</div>
                 </div>
-                <div class="font-medium text-sm text-neutral-900 dark:text-white">{status_title}</div>
+                <button type="button" id="taoh-copy-error" class="copy-btn">Salin Laporan Bug (Markdown)</button>
             </div>
         </section>
         <div class="separator border-t border-dashed border-neutral-300 dark:border-white/[9%]"></div>
@@ -32,7 +36,7 @@
                 <div class="flex items-start gap-2 mb-8 sm:mb-16 badges">
                     <div class="bg-white dark:bg-white/[3%] border border-neutral-200 dark:border-white/10 rounded-md shadow-xs flex items-center">
                         <div class="flex items-center gap-1.5 h-6 px-[6px] font-mono text-[13px]">
-                            <span class="text-neutral-400 dark:text-neutral-500">TAOH</span>
+                            <span class="taoh-brand">TAOH</span>
                             <span class="text-neutral-500 dark:text-neutral-300">{version}</span>
                         </div>
                     </div>
@@ -54,7 +58,25 @@
         </section>
         <div class="separator border-t border-dashed border-neutral-300 dark:border-white/[9%]"></div>
     </main>
+    <textarea id="taoh-debug-markdown" hidden readonly>{markdown_report}</textarea>
 </div>
+<script{nonce}>
+(function(){{
+    var btn = document.getElementById('taoh-copy-error');
+    var src = document.getElementById('taoh-debug-markdown');
+    if (!btn || !src) return;
+    btn.addEventListener('click', function(){{
+        var text = src.value;
+        if (navigator.clipboard && navigator.clipboard.writeText) {{
+            navigator.clipboard.writeText(text).then(function(){{
+                var orig = btn.textContent;
+                btn.textContent = 'Tersalin!';
+                setTimeout(function(){{ btn.textContent = orig; }}, 1800);
+            }});
+        }}
+    }});
+}})();
+</script>
 <script{nonce}>{script}</script>
 </body>
 </html>
