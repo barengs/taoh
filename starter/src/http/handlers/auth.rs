@@ -16,6 +16,7 @@ pub struct AuthUser {
     pub id: u64,
     pub name: String,
     pub email: String,
+    pub email_verified: bool,
 }
 
 impl From<&User> for AuthUser {
@@ -24,6 +25,7 @@ impl From<&User> for AuthUser {
             id: user.id,
             name: user.name.clone(),
             email: user.email.clone(),
+            email_verified: user.email_verified_at.is_some(),
         }
     }
 }

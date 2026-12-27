@@ -1,5 +1,9 @@
+import { toast } from 'react-toastify';
+
 import { Can } from '@/components/Can';
+import { NotificationBell } from '@/components/NotificationBell';
 import { Link, useNavigate } from '@/router';
+import { apiRequest } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { logoutUser } from '@/store/slices/authSlice';
 
@@ -15,6 +19,13 @@ export default function Dashboard() {
     const handleLogout = async () => {
         await dispatch(logoutUser());
         navigate('/');
+    };
+
+    const handleResendVerification = async () => {
+        const res = await apiRequest<{ message: string }>('/api/auth/email/verification-notification', {
+            method: 'POST',
+        });
+        toast.success(res.message);
     };
 
     return (
@@ -47,10 +58,19 @@ export default function Dashboard() {
                             >
                                 Monitor
                             </Link>
+                            {import.meta.env.DEV && (
+                                <Link
+                                    to="/dev/mail"
+                                    className="text-[#706f6c] hover:text-black dark:text-[#A1A09A] dark:hover:text-white"
+                                >
+                                    Dev Mail
+                                </Link>
+                            )}
                         </nav>
                     </div>
 
                     <div className="flex items-center gap-3 text-xs">
+                        <NotificationBell />
                         <span className="text-[#706f6c] dark:text-[#A1A09A]">{user?.email}</span>
                         <button
                             type="button"
@@ -64,6 +84,19 @@ export default function Dashboard() {
             </header>
 
             <main className="mx-auto max-w-5xl px-6 py-10">
+                {user && user.emailVerified === false && (
+                    <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200">
+                        <span>Email Anda belum terverifikasi. Verifikasi untuk mengaktifkan penuh akun Anda.</span>
+                        <button
+                            type="button"
+                            onClick={() => void handleResendVerification()}
+                            className="cursor-pointer rounded bg-amber-600 px-3 py-1 font-medium text-white hover:bg-amber-700"
+                        >
+                            Kirim Tautan Verifikasi
+                        </button>
+                    </div>
+                )}
+
                 <div className="mb-8">
                     <h1 className="text-2xl font-semibold">Halo, {user?.name ?? 'Pengguna'}</h1>
                     <p className="mt-1 text-sm text-[#706f6c] dark:text-[#A1A09A]">

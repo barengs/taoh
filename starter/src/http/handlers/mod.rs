@@ -1,6 +1,8 @@
 pub mod app_info;
 pub mod auth;
+pub mod auth_recovery;
 pub mod monitor;
+pub mod notifications;
 pub mod openapi;
 pub mod rbac;
 pub mod spa;

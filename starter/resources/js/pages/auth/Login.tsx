@@ -98,15 +98,20 @@ export default function Login() {
                         )}
                     </div>
 
-                    <label className="flex items-center gap-2 text-xs text-[#706f6c] dark:text-[#A1A09A]">
-                        <input
-                            type="checkbox"
-                            checked={remember}
-                            onChange={(e) => setRemember(e.target.checked)}
-                            className="rounded-xs accent-[#DC2626]"
-                        />
-                        Ingat saya
-                    </label>
+                    <div className="flex items-center justify-between text-xs text-[#706f6c] dark:text-[#A1A09A]">
+                        <label className="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                checked={remember}
+                                onChange={(e) => setRemember(e.target.checked)}
+                                className="rounded-xs accent-[#DC2626]"
+                            />
+                            Ingat saya
+                        </label>
+                        <Link to="/forgot-password" className="font-medium text-[#DC2626] underline underline-offset-4">
+                            Lupa password?
+                        </Link>
+                    </div>
 
                     <button
                         type="submit"

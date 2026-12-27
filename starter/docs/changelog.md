@@ -4,6 +4,12 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Auth Produksi Lengkap, In-App Notifications & Dev Mail Viewer
+- **Lupa & Reset Password**: endpoint `/api/auth/forgot-password` & `/api/auth/reset-password` beserta halaman `/forgot-password` dan `/reset-password` memakai token ter-hash SHA-256 (berlaku 60 menit).
+- **Verifikasi Email**: endpoint `/api/auth/email/verification-notification` & `/api/auth/email/verify`, halaman `/verify-email`, serta banner verifikasi di Dashboard.
+- **In-App Notification Center**: tabel `notifications`, API `/api/notifications`, dan dropdown `<NotificationBell />` dengan badge jumlah belum dibaca.
+- **Dev Mail Viewer (`/dev/mail`)**: plugin `DevMailPlugin` menangkap email keluar di mode development untuk pratinjau HTML/Text langsung di browser (otomatis `404` di produksi).
+
 ### Dev Debugbar & SQL Query Profiler (`APP_DEBUG=true`)
 - **`DebugbarPlugin` & `debugbar_profiler`**: merekam setiap request beserta seluruh query SQL, durasi eksekusi, deteksi slow query (`>= 50ms`), serta **peringatan otomatis N+1 query** pada endpoint dev `/api/_taoh/debugbar` (otomatis `404` di produksi).
 - **`<DevDebugbar />`**: toolbar mengambang khusus mode development dengan tab **SQL Queries**, **Requests**, dan **Auth & App**.

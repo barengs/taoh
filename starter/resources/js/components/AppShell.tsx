@@ -6,9 +6,13 @@ import { ToastContainer } from '@/components/ui/ToastContainer';
 import { I18nProvider } from '@/i18n';
 import SystemMonitor from '@/pages/admin/Monitor';
 import RbacAdmin from '@/pages/admin/Rbac';
+import ForgotPassword from '@/pages/auth/ForgotPassword';
 import Login from '@/pages/auth/Login';
 import Register from '@/pages/auth/Register';
+import ResetPassword from '@/pages/auth/ResetPassword';
+import VerifyEmail from '@/pages/auth/VerifyEmail';
 import Dashboard from '@/pages/Dashboard';
+import DevMail from '@/pages/dev/DevMail';
 import ErrorPage from '@/pages/Error';
 import ProfileSettings from '@/pages/settings/Profile';
 import Welcome from '@/pages/Welcome';
@@ -45,6 +49,14 @@ function RoutedViews() {
             document.title = `Login · ${name}`;
         } else if (matchRoute('/register', currentPath)) {
             document.title = `Register · ${name}`;
+        } else if (matchRoute('/forgot-password', currentPath)) {
+            document.title = `Lupa Password · ${name}`;
+        } else if (matchRoute('/reset-password', currentPath)) {
+            document.title = `Reset Password · ${name}`;
+        } else if (matchRoute('/verify-email', currentPath)) {
+            document.title = `Verifikasi Email · ${name}`;
+        } else if (import.meta.env.DEV && matchRoute('/dev/mail', currentPath)) {
+            document.title = `Dev Mail · ${name}`;
         } else if (matchRoute('/dashboard', currentPath)) {
             document.title = `Dashboard · ${name}`;
         } else if (matchRoute('/settings/profile', currentPath)) {
@@ -70,6 +82,22 @@ function RoutedViews() {
 
     if (matchRoute('/register', currentPath)) {
         return <Register />;
+    }
+
+    if (matchRoute('/forgot-password', currentPath)) {
+        return <ForgotPassword />;
+    }
+
+    if (matchRoute('/reset-password', currentPath)) {
+        return <ResetPassword />;
+    }
+
+    if (matchRoute('/verify-email', currentPath)) {
+        return <VerifyEmail />;
+    }
+
+    if (import.meta.env.DEV && matchRoute('/dev/mail', currentPath)) {
+        return <DevMail />;
     }
 
     if (matchRoute('/dashboard', currentPath)) {

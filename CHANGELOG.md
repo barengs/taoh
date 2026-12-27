@@ -5,6 +5,11 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Alur Auth Produksi Lengkap, In-App Notifications & Dev Mail Viewer (`/dev/mail`)**:
+  - **Forgot & Reset Password** (`/api/auth/forgot-password`, `/api/auth/reset-password`, halaman `/forgot-password` & `/reset-password`) dengan token SHA-256 berbatas waktu (60 menit) dan proteksi anti-enumerasi akun.
+  - **Verifikasi Email** (`/api/auth/email/verification-notification`, `/api/auth/email/verify`, halaman `/verify-email` + banner di Dashboard).
+  - **In-App Notification Center** (`/api/notifications`, `POST /api/notifications/{id}/read`, `POST /api/notifications/read-all`, komponen `<NotificationBell />` di Dashboard).
+  - **Dev Mail Catcher & Viewer** (`DevMailPlugin`, `/api/_taoh/dev-mail`, halaman `/dev/mail`) khusus mode dev untuk pratinjau email HTML/Text tanpa SMTP (otomatis `404` di produksi).
 - **Dev Debugbar & SQL Query Profiler (`DebugbarPlugin` & `<DevDebugbar />`)**:
   - Plugin `DebugbarPlugin` + middleware `debugbar_profiler` (`/api/_taoh/debugbar`) khusus mode development (`APP_DEBUG=true && !production`) yang merekam daftar query SQL per request, durasi eksekusi, penanda slow query (`>= 50ms`), dan **deteksi N+1 query otomatis** (`>= 3x` fingerprint SQL identik).
   - Panel mengambang `<DevDebugbar />` di sudut kiri bawah browser menampilkan tab **SQL Queries**, **Requests**, dan **Auth & App**; nonaktif total (`404`) di produksi.
