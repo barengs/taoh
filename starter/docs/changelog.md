@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### JWT Auth Scaffolding (`taoh make:auth`) & `taoh::crypt::jwt`
+- **`taoh::crypt::jwt`**: modul HS256 JWT bawaan (`encode_hs256`, `decode_hs256`, `JwtClaims`, `JwtError`) dengan verifikasi *constant-time*.
+- **`taoh make:auth`**: satu perintah CLI untuk men-generate `src/services/jwt.rs`, middleware `jwt_auth`, handler `/api/jwt/{register,login,refresh,me,logout}`, dan klien TypeScript `resources/js/services/jwtAuth.ts` dengan auto-refresh pada `401`.
+
 ### Auth Produksi Lengkap, In-App Notifications & Dev Mail Viewer
 - **Lupa & Reset Password**: endpoint `/api/auth/forgot-password` & `/api/auth/reset-password` beserta halaman `/forgot-password` dan `/reset-password` memakai token ter-hash SHA-256 (berlaku 60 menit).
 - **Verifikasi Email**: endpoint `/api/auth/email/verification-notification` & `/api/auth/email/verify`, halaman `/verify-email`, serta banner verifikasi di Dashboard.

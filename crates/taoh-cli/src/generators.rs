@@ -3,6 +3,525 @@ use std::io;
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub fn make_auth(jwt: bool, force: bool) -> io::Result<String> {
+    make_auth_in(Path::new("."), jwt, force)
+}
+
+pub fn make_auth_in(root: &Path, _jwt: bool, force: bool) -> io::Result<String> {
+    let services_dir = root.join("src/services");
+    let middleware_dir = root.join("src/http/middleware");
+    let handlers_dir = root.join("src/http/handlers");
+    let js_services_dir = root.join("resources/js/services");
+
+    fs::create_dir_all(&services_dir)?;
+    fs::create_dir_all(&middleware_dir)?;
+    fs::create_dir_all(&handlers_dir)?;
+    fs::create_dir_all(&js_services_dir)?;
+
+    let jwt_service_path = services_dir.join("jwt.rs");
+    let jwt_middleware_path = middleware_dir.join("jwt_auth.rs");
+    let jwt_handler_path = handlers_dir.join("jwt_auth.rs");
+    let jwt_client_path = js_services_dir.join("jwtAuth.ts");
+
+    if !force {
+        for path in [&jwt_service_path, &jwt_middleware_path, &jwt_handler_path, &jwt_client_path] {
+            if path.exists() {
+                return Err(io::Error::new(
+                    io::ErrorKind::AlreadyExists,
+                    format!("`{}` already exists (re-run with `--force` to overwrite)", path.display()),
+                ));
+            }
+        }
+    }
+
+    let jwt_service_src = r#"use std::time::{SystemTime, UNIX_EPOCH};
+
+use serde::Serialize;
+use taoh::crypt::jwt::{JwtClaims, JwtError, decode_hs256, encode_hs256};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JwtTokenPair {
+    pub access_token: String,
+    pub refresh_token: String,
+    pub token_type: &'static str,
+    pub expires_in: u64,
+}
+
+#[derive(Debug, Clone)]
+pub struct JwtConfig {
+    pub secret: Vec<u8>,
+    pub access_ttl_secs: u64,
+    pub refresh_ttl_secs: u64,
+}
+
+impl JwtConfig {
+    /// Loads JWT configuration from `JWT_SECRET` (fallback `APP_KEY`),
+    /// `JWT_TTL_MINUTES` (default 60), and `JWT_REFRESH_TTL_DAYS` (default 7).
+    #[must_use]
+    pub fn from_env() -> Self {
+        let secret = std::env::var("JWT_SECRET")
+            .ok()
+            .filter(|s| !s.trim().is_empty())
+            .or_else(|| std::env::var("APP_KEY").ok().filter(|s| !s.trim().is_empty()))
+            .unwrap_or_else(|| "taoh-dev-jwt-secret-change-me".to_owned());
+
+        let access_mins = std::env::var("JWT_TTL_MINUTES")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(60);
+        let refresh_days = std::env::var("JWT_REFRESH_TTL_DAYS")
+            .ok()
+            .and_then(|v| v.parse::<u64>().ok())
+            .unwrap_or(7);
+
+        Self {
+            secret: secret.into_bytes(),
+            access_ttl_secs: access_mins * 60,
+            refresh_ttl_secs: refresh_days * 24 * 60 * 60,
+        }
+    }
+}
+
+fn unix_now() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Issues a signed HS256 access + refresh JWT pair for `user_id`.
+pub fn issue_token_pair(user_id: u64, roles: Vec<String>) -> Result<JwtTokenPair, JwtError> {
+    let cfg = JwtConfig::from_env();
+    let now = unix_now();
+
+    let access_claims = JwtClaims {
+        sub: user_id.to_string(),
+        iat: now,
+        exp: now + cfg.access_ttl_secs,
+        token_type: "access".to_owned(),
+        jti: taoh::str::random(24),
+        roles: roles.clone(),
+    };
+    let refresh_claims = JwtClaims {
+        sub: user_id.to_string(),
+        iat: now,
+        exp: now + cfg.refresh_ttl_secs,
+        token_type: "refresh".to_owned(),
+        jti: taoh::str::random(24),
+        roles,
+    };
+
+    Ok(JwtTokenPair {
+        access_token: encode_hs256(&access_claims, &cfg.secret)?,
+        refresh_token: encode_hs256(&refresh_claims, &cfg.secret)?,
+        token_type: "Bearer",
+        expires_in: cfg.access_ttl_secs,
+    })
+}
+
+/// Verifies an HS256 access token and ensures `token_type == "access"`.
+pub fn verify_access(token: &str) -> Result<JwtClaims, JwtError> {
+    let cfg = JwtConfig::from_env();
+    let claims = decode_hs256(token, &cfg.secret, unix_now())?;
+    if claims.token_type != "access" {
+        return Err(JwtError::InvalidTokenType);
+    }
+    Ok(claims)
+}
+
+/// Verifies an HS256 refresh token and ensures `token_type == "refresh"`.
+pub fn verify_refresh(token: &str) -> Result<JwtClaims, JwtError> {
+    let cfg = JwtConfig::from_env();
+    let claims = decode_hs256(token, &cfg.secret, unix_now())?;
+    if claims.token_type != "refresh" {
+        return Err(JwtError::InvalidTokenType);
+    }
+    Ok(claims)
+}
+"#;
+
+    let jwt_middleware_src = r#"use serde_json::json;
+use taoh::http::{Next, StatusCode, middleware};
+use taoh::prelude::*;
+
+use crate::services::jwt;
+
+/// Protects stateless API routes with `Authorization: Bearer <jwt>`.
+#[middleware]
+pub async fn jwt_auth(mut request: Request, next: Next) -> Response {
+    let bearer = request
+        .headers()
+        .get("authorization")
+        .and_then(|value| value.to_str().ok())
+        .and_then(|value| value.strip_prefix("Bearer "))
+        .map(str::trim);
+
+    let Some(token) = bearer else {
+        return (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Missing Authorization Bearer token." })),
+        )
+            .into_response();
+    };
+
+    match jwt::verify_access(token) {
+        Ok(claims) => {
+            request.extensions_mut().insert(claims);
+            next.run(request).await
+        }
+        Err(error) => (
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": error.to_string() })),
+        )
+            .into_response(),
+    }
+}
+"#;
+
+    let jwt_handler_src = r#"use serde::Serialize;
+use serde_json::json;
+use taoh::crypt::jwt::JwtClaims;
+use taoh::hash::Password;
+use taoh::http::StatusCode;
+use taoh::model::create;
+use taoh::prelude::*;
+use taoh::rbac::HasRoles;
+
+use crate::models::User;
+use crate::services::jwt::{self, JwtTokenPair};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JwtUserSummary {
+    pub id: u64,
+    pub name: String,
+    pub email: String,
+    pub roles: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct JwtAuthResponse {
+    pub user: JwtUserSummary,
+    #[serde(flatten)]
+    pub tokens: JwtTokenPair,
+}
+
+#[taoh::input]
+#[validate(anyone)]
+pub struct JwtRegisterInput {
+    #[validate(required, max_length(120))]
+    pub name: String,
+    #[validate(required, email, max_length(255), unique(User::email))]
+    pub email: String,
+    #[validate(required, min_length(8), confirmed)]
+    pub password: Password,
+}
+
+#[taoh::input]
+#[validate(anyone)]
+pub struct JwtLoginInput {
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(required)]
+    pub password: Password,
+}
+
+#[taoh::input]
+#[validate(anyone)]
+pub struct JwtRefreshInput {
+    #[validate(required)]
+    pub refresh_token: String,
+}
+
+pub async fn register(Valid(input): Valid<JwtRegisterInput>) -> taoh::Result<Response> {
+    let user = create!(User {
+        name: input.name,
+        email: input.email.trim().to_ascii_lowercase(),
+        password: input.password,
+    })
+    .await?;
+
+    let roles = user.role_names().await?;
+    let tokens = jwt::issue_token_pair(user.id, roles.clone())
+        .map_err(|e| taoh::error::fail(e.to_string()))?;
+
+    Ok((
+        StatusCode::CREATED,
+        Json(JwtAuthResponse {
+            user: JwtUserSummary {
+                id: user.id,
+                name: user.name,
+                email: user.email,
+                roles,
+            },
+            tokens,
+        }),
+    )
+        .into_response())
+}
+
+pub async fn login(Valid(input): Valid<JwtLoginInput>) -> taoh::Result<Response> {
+    let email = input.email.trim().to_ascii_lowercase();
+    let Some(user) = User::query().filter(User::email.eq(email.as_str())).first().await? else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Email atau password tidak valid." })),
+        )
+            .into_response());
+    };
+
+    if !taoh::hash::check(&input.password, &user.password).await? {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Email atau password tidak valid." })),
+        )
+            .into_response());
+    }
+
+    let roles = user.role_names().await?;
+    let tokens = jwt::issue_token_pair(user.id, roles.clone())
+        .map_err(|e| taoh::error::fail(e.to_string()))?;
+
+    Ok(Json(JwtAuthResponse {
+        user: JwtUserSummary {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roles,
+        },
+        tokens,
+    })
+    .into_response())
+}
+
+pub async fn refresh(Valid(input): Valid<JwtRefreshInput>) -> taoh::Result<Response> {
+    let claims = match jwt::verify_refresh(&input.refresh_token) {
+        Ok(claims) => claims,
+        Err(error) => {
+            return Ok((
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "message": error.to_string() })),
+            )
+                .into_response());
+        }
+    };
+
+    let user_id: u64 = claims.sub.parse().or_abort(401)?;
+    let Some(user) = User::find(user_id).await? else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Pengguna tidak ditemukan." })),
+        )
+            .into_response());
+    };
+
+    let roles = user.role_names().await?;
+    let tokens = jwt::issue_token_pair(user.id, roles.clone())
+        .map_err(|e| taoh::error::fail(e.to_string()))?;
+
+    Ok(Json(JwtAuthResponse {
+        user: JwtUserSummary {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roles,
+        },
+        tokens,
+    })
+    .into_response())
+}
+
+pub async fn me(request: Request) -> taoh::Result<Response> {
+    let Some(claims) = request.extensions().get::<JwtClaims>().cloned() else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Unauthenticated." })),
+        )
+            .into_response());
+    };
+
+    let user_id: u64 = claims.sub.parse().or_abort(401)?;
+    let Some(user) = User::find(user_id).await? else {
+        return Ok((
+            StatusCode::UNAUTHORIZED,
+            Json(json!({ "message": "Pengguna tidak ditemukan." })),
+        )
+            .into_response());
+    };
+    let roles = user.role_names().await?;
+
+    Ok(Json(json!({
+        "user": JwtUserSummary {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            roles,
+        },
+        "claims": claims,
+    }))
+    .into_response())
+}
+
+pub async fn logout() -> Response {
+    Json(json!({ "message": "Logged out. Discard the client JWT tokens." })).into_response()
+}
+"#;
+
+    let jwt_client_src = r#"export interface JwtUserSummary {
+    id: number;
+    name: string;
+    email: string;
+    roles: string[];
+}
+
+export interface JwtAuthResponse {
+    user: JwtUserSummary;
+    accessToken: string;
+    refreshToken: string;
+    tokenType: 'Bearer';
+    expiresIn: number;
+}
+
+const ACCESS_KEY = 'taoh_jwt_access';
+const REFRESH_KEY = 'taoh_jwt_refresh';
+
+export function getAccessToken(): string | null {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(ACCESS_KEY) : null;
+}
+
+export function getRefreshToken(): string | null {
+    return typeof localStorage !== 'undefined' ? localStorage.getItem(REFRESH_KEY) : null;
+}
+
+export function saveJwtTokens(accessToken: string, refreshToken: string): void {
+    if (typeof localStorage === 'undefined') {
+        return;
+    }
+    localStorage.setItem(ACCESS_KEY, accessToken);
+    localStorage.setItem(REFRESH_KEY, refreshToken);
+}
+
+export function clearJwtTokens(): void {
+    if (typeof localStorage === 'undefined') {
+        return;
+    }
+    localStorage.removeItem(ACCESS_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+}
+
+export async function jwtLogin(email: string, password: string): Promise<JwtAuthResponse> {
+    const res = await fetch('/api/jwt/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+        throw new Error('Login JWT gagal.');
+    }
+    const payload = (await res.json()) as JwtAuthResponse;
+    saveJwtTokens(payload.accessToken, payload.refreshToken);
+    return payload;
+}
+
+export async function jwtRegister(
+    name: string,
+    email: string,
+    password: string,
+    passwordConfirmation: string,
+): Promise<JwtAuthResponse> {
+    const res = await fetch('/api/jwt/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({
+            name,
+            email,
+            password,
+            password_confirmation: passwordConfirmation,
+        }),
+    });
+    if (!res.ok) {
+        throw new Error('Registrasi JWT gagal.');
+    }
+    const payload = (await res.json()) as JwtAuthResponse;
+    saveJwtTokens(payload.accessToken, payload.refreshToken);
+    return payload;
+}
+
+export async function jwtRefresh(): Promise<JwtAuthResponse | null> {
+    const refreshToken = getRefreshToken();
+    if (!refreshToken) {
+        return null;
+    }
+    const res = await fetch('/api/jwt/refresh', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+    });
+    if (!res.ok) {
+        clearJwtTokens();
+        return null;
+    }
+    const payload = (await res.json()) as JwtAuthResponse;
+    saveJwtTokens(payload.accessToken, payload.refreshToken);
+    return payload;
+}
+
+export async function jwtFetch<T>(path: string, init: RequestInit = {}): Promise<T> {
+    const makeRequest = (token: string | null) => {
+        const headers = new Headers(init.headers);
+        headers.set('Accept', 'application/json');
+        if (token) {
+            headers.set('Authorization', `Bearer ${token}`);
+        }
+        return fetch(path, { ...init, headers });
+    };
+
+    let response = await makeRequest(getAccessToken());
+    if (response.status === 401) {
+        const refreshed = await jwtRefresh();
+        if (refreshed) {
+            response = await makeRequest(refreshed.accessToken);
+        }
+    }
+
+    if (!response.ok) {
+        throw new Error(`JWT request failed (${response.status})`);
+    }
+    return (await response.json()) as T;
+}
+
+export async function jwtLogout(): Promise<void> {
+    clearJwtTokens();
+    await fetch('/api/jwt/logout', { method: 'POST', headers: { Accept: 'application/json' } });
+}
+"#;
+
+    fs::write(&jwt_service_path, jwt_service_src)?;
+    append_mod_export(&services_dir.join("mod.rs"), "pub mod jwt;\n", "mod jwt;")?;
+
+    fs::write(&jwt_middleware_path, jwt_middleware_src)?;
+    append_mod_export(
+        &middleware_dir.join("mod.rs"),
+        "pub mod jwt_auth;\npub use jwt_auth::jwt_auth;\n",
+        "mod jwt_auth;",
+    )?;
+
+    fs::write(&jwt_handler_path, jwt_handler_src)?;
+    append_mod_export(&handlers_dir.join("mod.rs"), "pub mod jwt_auth;\n", "mod jwt_auth;")?;
+
+    fs::write(&jwt_client_path, jwt_client_src)?;
+
+    Ok(format!(
+        "Scaffolded JWT Authentication (HS256):\n  - {}\n  - {}\n  - {}\n  - {}\n\nNext steps:\n  1. Ensure `pub mod services;` is declared in `src/lib.rs`\n  2. Set `JWT_SECRET=<strong-random-secret>` in `.env`\n  3. Register routes in `src/routes/api.rs`:\n       route.prefix(\"/jwt\").group(|route| {{\n           route.post(\"/register\", jwt_auth::register);\n           route.post(\"/login\", jwt_auth::login);\n           route.post(\"/refresh\", jwt_auth::refresh);\n           route.post(\"/logout\", jwt_auth::logout);\n           route.get(\"/me\", jwt_auth::me).middleware(crate::http::middleware::jwt_auth);\n       }});",
+        jwt_service_path.display(),
+        jwt_middleware_path.display(),
+        jwt_handler_path.display(),
+        jwt_client_path.display(),
+    ))
+}
+
 pub fn make_crud(name: &str) -> io::Result<String> {
     make_crud_in(Path::new("."), name)
 }
@@ -718,6 +1237,12 @@ mod tests {
                 .unwrap()
                 .contains("pub mod user_seeder;")
         );
+
+        make_auth_in(&dir, true, false).unwrap();
+        assert!(dir.join("src/services/jwt.rs").exists());
+        assert!(dir.join("src/http/middleware/jwt_auth.rs").exists());
+        assert!(dir.join("src/http/handlers/jwt_auth.rs").exists());
+        assert!(dir.join("resources/js/services/jwtAuth.ts").exists());
 
         make_crud_in(&dir, "Article").unwrap();
         assert!(dir.join("src/models/article.rs").exists());

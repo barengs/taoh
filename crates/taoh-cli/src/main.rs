@@ -57,6 +57,16 @@ enum Commands {
     /// Scaffold built-in RBAC (migration, middleware, REST API, Redux slice, and tests) in an existing Taoh app
     #[command(name = "make:rbac")]
     MakeRbac,
+    /// Scaffold JWT authentication service, middleware, API handlers, and frontend client
+    #[command(name = "make:auth")]
+    MakeAuth {
+        /// Generate stateless HS256 JWT authentication scaffolding (default)
+        #[arg(long, default_value_t = true)]
+        jwt: bool,
+        /// Overwrite existing scaffolded JWT auth files if they already exist
+        #[arg(long)]
+        force: bool,
+    },
     /// Generate a full-stack CRUD resource (model, migration, factory, policy, handler, Redux slice, and React page)
     #[command(name = "make:crud")]
     MakeCrud {
@@ -207,6 +217,7 @@ fn main() -> ExitCode {
             }
         }
         Some(Commands::MakeRbac) => print_result(scaffold::scaffold_rbac()),
+        Some(Commands::MakeAuth { jwt, force }) => print_result(generators::make_auth(jwt, force)),
         Some(Commands::MakeCrud { name }) => print_result(generators::make_crud(&name)),
         Some(Commands::MakeModel {
             name,

@@ -1,5 +1,6 @@
 #[doc(hidden)]
 pub mod hmac;
+pub mod jwt;
 
 use std::fmt;
 use std::str::FromStr;

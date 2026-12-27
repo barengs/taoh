@@ -30,6 +30,8 @@
 //! See [Encryption](https://github.com/laravel/rust-framework/blob/0.x/docs/encryption.md).
 
 pub(crate) use taoh_database::crypt::*;
+#[doc(inline)]
+pub use taoh_core::crypt::jwt;
 #[cfg(feature = "database")]
 #[doc(hidden)]
 pub use taoh_database::crypt::{__KeepCiphertext, __decrypt_json, __encrypt_json, __same_json};

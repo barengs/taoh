@@ -5,6 +5,9 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **JWT Authentication Scaffolding (`taoh make:auth`) & Built-in HS256 JWT (`taoh::crypt::jwt`)**:
+  - Modul `taoh::crypt::jwt` (`encode_hs256`, `decode_hs256`, `JwtClaims`, `JwtError`) dengan verifikasi HMAC-SHA256 *constant-time* dan validasi `exp` / `alg` tanpa dependensi eksternal tambahan.
+  - Perintah CLI `taoh make:auth` (`--jwt`, `--force`) menghasilkan scaffolding autentikasi JWT lengkap: `src/services/jwt.rs` (access + refresh token), middleware `src/http/middleware/jwt_auth.rs`, handler `src/http/handlers/jwt_auth.rs` (`/api/jwt/{register,login,refresh,me,logout}`), serta klien TypeScript `resources/js/services/jwtAuth.ts` dengan auto-refresh token.
 - **Alur Auth Produksi Lengkap, In-App Notifications & Dev Mail Viewer (`/dev/mail`)**:
   - **Forgot & Reset Password** (`/api/auth/forgot-password`, `/api/auth/reset-password`, halaman `/forgot-password` & `/reset-password`) dengan token SHA-256 berbatas waktu (60 menit) dan proteksi anti-enumerasi akun.
   - **Verifikasi Email** (`/api/auth/email/verification-notification`, `/api/auth/email/verify`, halaman `/verify-email` + banner di Dashboard).
