@@ -1,8 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react';
+import { toast } from 'react-toastify';
 
 import { apiRequest } from '@/services/api';
-import { useAppDispatch } from '@/store/hooks';
-import { pushToast } from '@/store/slices/toastSlice';
 
 export interface UploadedFileRecord {
     name: string;
@@ -12,7 +11,6 @@ export interface UploadedFileRecord {
 }
 
 export function FileUpload() {
-    const dispatch = useAppDispatch();
     const [files, setFiles] = useState<UploadedFileRecord[]>([]);
     const [uploading, setUploading] = useState(false);
 
@@ -36,10 +34,10 @@ export function FileUpload() {
                 body: formData,
             });
             setFiles((prev) => [saved, ...prev]);
-            dispatch(pushToast({ message: `Berhasil mengunggah ${saved.name}.`, tone: 'success' }));
+            toast.success(`Berhasil mengunggah ${saved.name}.`);
         } catch (error) {
             const message = error instanceof Error ? error.message : 'Gagal mengunggah file.';
-            dispatch(pushToast({ message, tone: 'error' }));
+            toast.error(message);
         } finally {
             setUploading(false);
             event.target.value = '';
@@ -49,7 +47,7 @@ export function FileUpload() {
     const handleDelete = async (name: string) => {
         await apiRequest(`/api/uploads/${encodeURIComponent(name)}`, { method: 'DELETE' });
         setFiles((prev) => prev.filter((item) => item.name !== name));
-        dispatch(pushToast({ message: `File ${name} dihapus.`, tone: 'info' }));
+        toast.info(`File ${name} dihapus.`);
     };
 
     return (

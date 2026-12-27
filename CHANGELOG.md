@@ -5,6 +5,11 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Seeder Generator (`taoh make:seeder`), Default `UserSeeder`, TanStack Table & React Toastify**:
+  - Perintah CLI `taoh make:seeder <Nama>` (dan flag `-s`/`--seeder` pada `taoh make:model`) untuk membuat file seeder data uji di `database/seeders/`.
+  - `UserSeeder` bawaan (`database/seeders/user_seeder.rs`) yang idempoten untuk mengisi akun uji (`admin@example.com`, `manager@example.com`, `test@example.com`, plus 5 user sample).
+  - **`@tanstack/react-table`** sebagai paket default komponen `<DataTable />` (sorting, global search, pagination) di starter kit & `taoh make:crud`.
+  - **`react-toastify`** sebagai paket default notifikasi toast (`<ToastContainer />` + `toast.success/info/error`) di starter kit.
 - **Preset `taoh new --minimal`, i18n (`ID`/`EN`), Playwright E2E & Cloud-Agnostic Core (`TAOH_CLOUD`)**:
   - Flag `--minimal` pada `taoh new` untuk proyek SPA ringan tanpa halaman Auth/RBAC/Monitor.
   - Dukungan multi-bahasa ringan (`resources/js/i18n/`, `useTranslation`, `<LanguageSwitcher />` `ID | EN`).

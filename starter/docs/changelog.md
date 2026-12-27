@@ -4,6 +4,12 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Seeder Generator, `UserSeeder` Default, TanStack Table & React Toastify
+- **`taoh make:seeder <Nama>`** (dan flag `-s`/`--seeder` pada `taoh make:model`): men-generate file seeder data uji otomatis di `database/seeders/`.
+- **`UserSeeder` default (`database/seeders/user_seeder.rs`)**: mengisi data uji awal secara idempoten (`admin@example.com`, `manager@example.com`, `test@example.com`, dan 5 pengguna acak). Jalankan `taoh db:seed` atau `taoh db:seed user_seeder`.
+- **`@tanstack/react-table`**: menjadi mesin default komponen `<DataTable />` dengan dukungan sorting, filter pencarian global, dan pagination.
+- **`react-toastify`**: menjadi paket default toast notifikasi (`<ToastContainer />` dan helper `toast`).
+
 ### Preset Minimal, i18n (`ID`/`EN`) & Playwright E2E
 - **`taoh new <nama> --minimal`**: preset starter ringan tanpa halaman Auth/RBAC/Monitor untuk aplikasi SPA/API ramping.
 - **i18n Bawaan (`ID | EN`)**: `I18nProvider`, hook `useTranslation`, dan tombol `<LanguageSwitcher />` di halaman utama.

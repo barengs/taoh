@@ -17,7 +17,7 @@ pub fn make_crud_in(root: &Path, name: &str) -> io::Result<String> {
     let page_name = format!("{struct_name}Page");
 
     let mut summary = String::new();
-    summary.push_str(&make_model_in(root, name, true, true, true)?);
+    summary.push_str(&make_model_in(root, name, true, true, true, true)?);
     summary.push('\n');
     summary.push_str(&make_handler_in(root, &table_name)?);
 
@@ -81,14 +81,16 @@ export default {slice_name}.reducer;
         summary.push_str(&format!("\nCreated Redux slice at {}", slice_path.display()));
     }
 
-    // React CRUD page
+    // React CRUD page (uses default TanStack Table DataTable + react-toastify)
     let pages_dir = root.join("resources/js/pages");
     fs::create_dir_all(&pages_dir)?;
     let page_path = pages_dir.join(format!("{page_name}.tsx"));
     if !page_path.exists() {
         let page_src = format!(
-            r#"import {{ useEffect, useState }} from 'react';
+            r#"import {{ useEffect, useMemo, useState }} from 'react';
+import {{ toast }} from 'react-toastify';
 
+import {{ DataTable, type DataTableColumnDef }} from '@/components/ui/DataTable';
 import {{ apiRequest }} from '@/services/api';
 
 interface {struct_name}Item {{
@@ -100,19 +102,23 @@ export default function {page_name}() {{
     const [items, setItems] = useState<{struct_name}Item[]>([]);
 
     useEffect(() => {{
-        void apiRequest<{{ data: {struct_name}Item[] }}>('/api/{table_name}').then((res) => setItems(res.data));
+        void apiRequest<{{ data: {struct_name}Item[] }}>('/api/{table_name}')
+            .then((res) => setItems(res.data))
+            .catch(() => toast.error('Gagal memuat data {table_name}.'));
     }}, []);
+
+    const columns = useMemo<DataTableColumnDef<{struct_name}Item>[]>(
+        () => [
+            {{ accessorKey: 'id', header: 'ID' }},
+            {{ accessorKey: 'name', header: 'Nama' }},
+        ],
+        [],
+    );
 
     return (
         <div className="mx-auto max-w-4xl px-6 py-10">
             <h1 className="mb-4 text-2xl font-semibold">{struct_name}</h1>
-            <ul className="space-y-2 text-sm">
-                {{items.map((item) => (
-                    <li key={{item.id}} className="rounded-sm border border-[#e3e3e0] px-3 py-2">
-                        {{item.name}}
-                    </li>
-                ))}}
-            </ul>
+            <DataTable data={{items}} columns={{columns}} searchPlaceholder="Cari {table_name}..." />
         </div>
     );
 }}
@@ -129,9 +135,15 @@ export default function {page_name}() {{
     Ok(summary)
 }
 
-pub fn make_model(name: &str, with_migration: bool, with_factory: bool, with_policy: bool) -> io::Result<String> {
+pub fn make_model(
+    name: &str,
+    with_migration: bool,
+    with_factory: bool,
+    with_policy: bool,
+    with_seeder: bool,
+) -> io::Result<String> {
     let base = Path::new(".");
-    make_model_in(base, name, with_migration, with_factory, with_policy)
+    make_model_in(base, name, with_migration, with_factory, with_policy, with_seeder)
 }
 
 pub fn make_model_in(
@@ -140,6 +152,7 @@ pub fn make_model_in(
     with_migration: bool,
     with_factory: bool,
     with_policy: bool,
+    with_seeder: bool,
 ) -> io::Result<String> {
     validate_identifier(name)?;
 
@@ -246,7 +259,62 @@ impl {struct_name}Policy {{
         summary.push_str(&migration_summary);
     }
 
+    if with_seeder {
+        let seeder_summary = make_seeder_in(root, &format!("{struct_name}Seeder"))?;
+        summary.push('\n');
+        summary.push_str(&seeder_summary);
+    }
+
     Ok(summary)
+}
+
+pub fn make_seeder(name: &str) -> io::Result<String> {
+    make_seeder_in(Path::new("."), name)
+}
+
+pub fn make_seeder_in(root: &Path, name: &str) -> io::Result<String> {
+    validate_identifier(name)?;
+
+    let raw_snake = to_snake_case(name);
+    let fn_name = if raw_snake.ends_with("_seeder") {
+        raw_snake
+    } else {
+        format!("{raw_snake}_seeder")
+    };
+    let dir = root.join("database/seeders");
+    fs::create_dir_all(&dir)?;
+
+    let file_path = dir.join(format!("{fn_name}.rs"));
+    if file_path.exists() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("seeder `{}` already exists", file_path.display()),
+        ));
+    }
+
+    let source = format!(
+        r#"use taoh::db::seeder;
+
+/// Seed test data for `{fn_name}`.
+#[seeder(without_events)]
+pub async fn {fn_name}() -> taoh::Result<()> {{
+    tracing::info!("Running {fn_name}");
+    Ok(())
+}}
+"#
+    );
+
+    fs::write(&file_path, source)?;
+    append_mod_export(
+        &dir.join("mod.rs"),
+        &format!("pub mod {fn_name};\n"),
+        &format!("mod {fn_name};"),
+    )?;
+
+    Ok(format!(
+        "Created seeder `{fn_name}` at {}\n  Run it directly with `taoh db:seed {fn_name}`, or call `{fn_name}::{fn_name}().await?;` from `database/seeders/mod.rs`.",
+        file_path.display()
+    ))
 }
 
 pub fn make_migration(name: &str) -> io::Result<String> {
@@ -614,7 +682,7 @@ mod tests {
     fn generates_model_migration_handler_middleware_job_and_command() {
         let dir = temp_workspace("all");
 
-        let model_out = make_model_in(&dir, "CourseCategory", true, true, true).unwrap();
+        let model_out = make_model_in(&dir, "CourseCategory", true, true, true, false).unwrap();
         assert!(model_out.contains("CourseCategory"));
         assert!(dir.join("src/models/course_category.rs").exists());
         let model_src = fs::read_to_string(dir.join("src/models/course_category.rs")).unwrap();
@@ -643,8 +711,17 @@ mod tests {
         make_command_in(&dir, "sync-reports").unwrap();
         assert!(dir.join("src/console/sync_reports.rs").exists());
 
+        make_seeder_in(&dir, "UserSeeder").unwrap();
+        assert!(dir.join("database/seeders/user_seeder.rs").exists());
+        assert!(
+            fs::read_to_string(dir.join("database/seeders/mod.rs"))
+                .unwrap()
+                .contains("pub mod user_seeder;")
+        );
+
         make_crud_in(&dir, "Article").unwrap();
         assert!(dir.join("src/models/article.rs").exists());
+        assert!(dir.join("database/seeders/article_seeder.rs").exists());
         assert!(dir.join("src/http/handlers/articles.rs").exists());
         assert!(dir.join("resources/js/store/slices/articleSlice.ts").exists());
         assert!(dir.join("resources/js/pages/ArticlePage.tsx").exists());

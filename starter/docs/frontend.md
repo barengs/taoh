@@ -7,6 +7,7 @@
     - [Store and typed hooks](#store-and-typed-hooks)
     - [Creating a domain slice and async thunk](#creating-a-domain-slice-and-async-thunk)
 - [Typed API client](#typed-api-client)
+- [Default UI packages: TanStack Table & React Toastify](#default-ui-packages-tanstack-table-react-toastify)
 - [Styling with Tailwind CSS v4](#styling-with-tailwind-css-v4)
 - [Vite Plus tooling](#vite-plus-tooling)
 - [Next steps](#next-steps)
@@ -20,6 +21,8 @@ Frontend Taoh memakai stack TypeScript end-to-end tanpa konfigurasi berlapis:
 - **Redux Toolkit (`@reduxjs/toolkit`) & `react-redux`** untuk state global & sinkronisasi API
 - **TypeScript 5.9** (`strict: true`, path alias `@/*` → `resources/js/*`)
 - **Tailwind CSS v4** (`@tailwindcss/vite`, konfigurasi CSS-first di `resources/css/app.css`)
+- **TanStack Table (`@tanstack/react-table`)** sebagai engine default komponen `<DataTable />` (sorting, pencarian, paginasi)
+- **React Toastify (`react-toastify`)** sebagai paket notifikasi toast default (`<ToastContainer />` & `toast`)
 - **Vite Plus (`vp`)** untuk HMR super cepat, lint type-aware, formatting, dan production build
 
 <a name="root-html-shell-and-vite-helpers"></a>
@@ -146,6 +149,44 @@ try {
         console.error('Validation errors:', err.payload);
     }
 }
+```
+
+<a name="default-ui-packages-tanstack-table-react-toastify"></a>
+## Default UI packages: TanStack Table & React Toastify
+
+Starterkit menyertakan dua paket UI default yang sudah terintegrasi di `resources/js/components/ui/`:
+
+### Data Table (`@tanstack/react-table`)
+
+Komponen `<DataTable />` di `resources/js/components/ui/DataTable.tsx` dibangun di atas `@tanstack/react-table` dan menyediakan sorting kolom, pencarian global opsional, serta paginasi client-side bawaan:
+
+```tsx
+import { DataTable, type DataTableColumnDef } from '@/components/ui/DataTable';
+
+const columns: DataTableColumnDef<Course>[] = [
+    { accessorKey: 'code', header: 'Kode' },
+    { accessorKey: 'title', header: 'Judul' },
+];
+
+<DataTable
+    data={courses}
+    columns={columns}
+    searchable
+    searchPlaceholder="Cari mata kuliah..."
+    pageSize={10}
+/>;
+```
+
+### Toast Notifications (`react-toastify`)
+
+`<ToastContainer />` dari `resources/js/components/ui/ToastContainer.tsx` sudah terpasang secara global di `AppShell.tsx`. Panggil `toast` langsung dari komponen atau handler mana pun:
+
+```ts
+import { toast } from 'react-toastify';
+
+toast.success('Data berhasil disimpan.');
+toast.error('Gagal menyimpan data.');
+toast.info('Sinkronisasi selesai.');
 ```
 
 <a name="styling-with-tailwind-css-v4"></a>

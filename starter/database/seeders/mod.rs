@@ -1,8 +1,7 @@
-use taoh::db::seeder;
-use taoh::model::create;
-use taoh::rbac::{HasRoles, Role, WILDCARD_PERMISSION};
+pub mod user_seeder;
 
-use crate::models::User;
+use taoh::db::seeder;
+use taoh::rbac::{Role, WILDCARD_PERMISSION};
 
 #[seeder(default, without_events)]
 pub async fn database() -> taoh::Result<()> {
@@ -22,13 +21,7 @@ pub async fn database() -> taoh::Result<()> {
 
     Role::create_default("user").await?;
 
-    let user = create!(User::factory() {
-        name: "Test User",
-        email: "test@example.com",
-    })
-    .await?;
-
-    user.assign_role("super-admin").await?;
+    user_seeder::user_seeder().await?;
 
     Ok(())
 }

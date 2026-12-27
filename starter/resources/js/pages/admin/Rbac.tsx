@@ -1,13 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { toast } from 'react-toastify';
 
 import { Can } from '@/components/Can';
-import { DataTable } from '@/components/ui/DataTable';
+import { DataTable, type DataTableColumnDef } from '@/components/ui/DataTable';
 import { useFormErrors } from '@/hooks/useFormErrors';
 import { Link } from '@/router';
 import { apiRequest } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { createPermission, createRole, fetchPermissions, fetchRoles } from '@/store/slices/rbacSlice';
-import { pushToast } from '@/store/slices/toastSlice';
 
 import taohLogo from '../../../images/taoh-logo.png';
 
@@ -37,7 +37,7 @@ export default function RbacAdmin() {
             .catch(() => {});
     }, [dispatch]);
 
-    const handleToggleUserRole = async (userRow: RbacUserRow, role: string) => {
+    const handleToggleUserRole = useCallback(async (userRow: RbacUserRow, role: string) => {
         const nextRoles = userRow.roles.includes(role)
             ? userRow.roles.filter((r) => r !== role)
             : [...userRow.roles, role];
@@ -46,14 +46,55 @@ export default function RbacAdmin() {
             body: JSON.stringify({ roles: nextRoles }),
         });
         setUsers((prev) => prev.map((u) => (u.id === userRow.id ? { ...u, roles: nextRoles } : u)));
-        dispatch(pushToast({ message: `Role untuk ${userRow.name} diperbarui.`, tone: 'success' }));
-    };
+        toast.success(`Role untuk ${userRow.name} diperbarui.`);
+    }, []);
 
     const handleDeleteRole = async (id: number, name: string) => {
         await apiRequest(`/api/rbac/roles/${id}`, { method: 'DELETE' });
         void dispatch(fetchRoles());
-        dispatch(pushToast({ message: `Role "${name}" dihapus.`, tone: 'info' }));
+        toast.info(`Role "${name}" dihapus.`);
     };
+
+    const userColumns = useMemo<DataTableColumnDef<RbacUserRow>[]>(
+        () => [
+            {
+                accessorKey: 'name',
+                header: 'Pengguna',
+                cell: ({ row }) => <span className="font-medium">{row.original.name}</span>,
+            },
+            {
+                accessorKey: 'email',
+                header: 'Email',
+            },
+            {
+                id: 'roles',
+                header: 'Role',
+                enableSorting: false,
+                cell: ({ row }) => (
+                    <div className="flex flex-wrap gap-1.5">
+                        {availableRoles.map((r) => {
+                            const active = row.original.roles.includes(r.name);
+                            return (
+                                <button
+                                    key={r.id}
+                                    type="button"
+                                    onClick={() => void handleToggleUserRole(row.original, r.name)}
+                                    className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
+                                        active
+                                            ? 'bg-[#DC2626] text-white'
+                                            : 'border border-[#e3e3e0] text-[#706f6c] hover:border-[#DC2626] dark:border-[#3E3A3A]'
+                                    }`}
+                                >
+                                    {r.name}
+                                </button>
+                            );
+                        })}
+                    </div>
+                ),
+            },
+        ],
+        [availableRoles, handleToggleUserRole],
+    );
 
     const handleCreateRole = async (event: FormEvent) => {
         event.preventDefault();
@@ -253,45 +294,9 @@ export default function RbacAdmin() {
                     <section className="mt-6 rounded-lg border border-[#e3e3e0] bg-white p-6 dark:border-[#3E3A3A] dark:bg-[#161615]">
                         <h2 className="mb-4 text-sm font-semibold">Penugasan Role Pengguna ({users.length})</h2>
                         <DataTable
-                            rows={users}
-                            getRowKey={(u) => u.id}
+                            data={users}
+                            columns={userColumns}
                             searchPlaceholder="Cari nama atau email pengguna..."
-                            searchFilter={(u, q) =>
-                                u.name.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
-                            }
-                            columns={[
-                                {
-                                    key: 'name',
-                                    header: 'Pengguna',
-                                    render: (u) => <span className="font-medium">{u.name}</span>,
-                                },
-                                { key: 'email', header: 'Email', render: (u) => u.email },
-                                {
-                                    key: 'roles',
-                                    header: 'Role',
-                                    render: (u) => (
-                                        <div className="flex flex-wrap gap-1.5">
-                                            {availableRoles.map((r) => {
-                                                const active = u.roles.includes(r.name);
-                                                return (
-                                                    <button
-                                                        key={r.id}
-                                                        type="button"
-                                                        onClick={() => void handleToggleUserRole(u, r.name)}
-                                                        className={`cursor-pointer rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-colors ${
-                                                            active
-                                                                ? 'bg-[#DC2626] text-white'
-                                                                : 'border border-[#e3e3e0] text-[#706f6c] hover:border-[#DC2626] dark:border-[#3E3A3A]'
-                                                        }`}
-                                                    >
-                                                        {r.name}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    ),
-                                },
-                            ]}
                         />
                     </section>
                 </Can>

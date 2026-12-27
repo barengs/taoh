@@ -63,7 +63,7 @@ enum Commands {
         /// Resource name in singular PascalCase or snake_case (e.g. `Course` or `Article`)
         name: String,
     },
-    /// Generate a new domain model (`src/models/<name>.rs`) with optional migration, factory, and policy
+    /// Generate a new domain model (`src/models/<name>.rs`) with optional migration, factory, policy, and seeder
     #[command(name = "make:model")]
     MakeModel {
         /// Model name (e.g. `Course` or `CourseCategory`)
@@ -77,6 +77,15 @@ enum Commands {
         /// Include a `#[policy]` definition in the model file
         #[arg(short = 'p', long = "policy")]
         policy: bool,
+        /// Also generate a matching database seeder
+        #[arg(short = 's', long = "seeder")]
+        seeder: bool,
+    },
+    /// Generate a new database seeder (`database/seeders/<name>.rs`) for test/initial data
+    #[command(name = "make:seeder")]
+    MakeSeeder {
+        /// Seeder name (e.g. `UserSeeder` or `CourseSeeder`)
+        name: String,
     },
     /// Generate a new timestamped database migration (`database/migrations/<timestamp>_<name>.rs`)
     #[command(name = "make:migration")]
@@ -204,7 +213,9 @@ fn main() -> ExitCode {
             migration,
             factory,
             policy,
-        }) => print_result(generators::make_model(&name, migration, factory, policy)),
+            seeder,
+        }) => print_result(generators::make_model(&name, migration, factory, policy, seeder)),
+        Some(Commands::MakeSeeder { name }) => print_result(generators::make_seeder(&name)),
         Some(Commands::MakeMigration { name }) => print_result(generators::make_migration(&name)),
         Some(Commands::MakeHandler { name }) => print_result(generators::make_handler(&name)),
         Some(Commands::MakeMiddleware { name }) => print_result(generators::make_middleware(&name)),

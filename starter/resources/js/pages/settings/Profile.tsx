@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { toast } from 'react-toastify';
 
 import { FormField } from '@/components/ui/FormField';
 import { useFormErrors } from '@/hooks/useFormErrors';
@@ -6,7 +7,6 @@ import { Link } from '@/router';
 import { apiRequest } from '@/services/api';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { fetchCurrentUser } from '@/store/slices/authSlice';
-import { pushToast } from '@/store/slices/toastSlice';
 
 import taohLogo from '../../../images/taoh-logo.png';
 
@@ -57,7 +57,7 @@ export default function ProfileSettings() {
                 body: JSON.stringify({ name, email }),
             });
             await dispatch(fetchCurrentUser());
-            dispatch(pushToast({ message: 'Profil berhasil diperbarui.', tone: 'success' }));
+            toast.success('Profil berhasil diperbarui.');
         } catch (error) {
             profileErrors.setFromError(error);
         }
@@ -78,7 +78,7 @@ export default function ProfileSettings() {
             setCurrentPassword('');
             setPassword('');
             setPasswordConfirmation('');
-            dispatch(pushToast({ message: 'Password berhasil diperbarui.', tone: 'success' }));
+            toast.success('Password berhasil diperbarui.');
         } catch (error) {
             passwordErrors.setFromError(error);
         }
@@ -96,13 +96,13 @@ export default function ProfileSettings() {
         setLatestPlainToken(issued.plainTextToken);
         setTokens((prev) => [issued, ...prev]);
         setTokenName('');
-        dispatch(pushToast({ message: `Token "${issued.name}" dibuat.`, tone: 'success' }));
+        toast.success(`Token "${issued.name}" dibuat.`);
     };
 
     const handleRevokeToken = async (id: number) => {
         await apiRequest(`/api/auth/tokens/${id}`, { method: 'DELETE' });
         setTokens((prev) => prev.filter((item) => item.id !== id));
-        dispatch(pushToast({ message: 'Token berhasil dicabut.', tone: 'info' }));
+        toast.info('Token berhasil dicabut.');
     };
 
     return (

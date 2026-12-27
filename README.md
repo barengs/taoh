@@ -79,8 +79,10 @@ Buka `http://localhost:8000`.
 | `taoh build` | Membangun aset produksi frontend & binary release Rust |
 | `taoh test [filter]` | Menjalankan test suite (`cargo test`) |
 | `taoh check` | Menjalankan `cargo fmt`, `cargo clippy`, `tsc --noEmit`, dan `vp check` |
-| `taoh make:model <Nama> [-m] [-f] [-p]` | Generate model (+ opsional migration, factory, policy) |
-| `taoh make:migration / handler / middleware / job / command` | Generator scaffold backend siap pakai |
+| `taoh make:model <Nama> [-m] [-f] [-p] [-s]` | Generate model (+ opsional migration, factory, policy, seeder) |
+| `taoh make:seeder / migration / handler / middleware / job / command` | Generator scaffold backend siap pakai |
+| `taoh make:crud <Nama>` | Generate full-stack CRUD (Model, Migration, Seeder, Handler, Redux, TanStack Table UI) |
+| `taoh types:generate` | Generate interface TypeScript dari struct Rust (`resources/js/types/generated.ts`) |
 | `taoh make:rbac` / `taoh rbac:list` | Scaffold RBAC bawaan & tampilkan daftar role/permission |
 | `taoh make:plugin <nama>` / `taoh plugins:list` | Generate plugin baru (`--crate` untuk crate terpisah) & daftar plugin aktif |
 | `taoh route:list` / `taoh list` | Inspeksi seluruh route dan perintah console aplikasi |

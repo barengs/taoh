@@ -1,13 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'react-toastify';
 
 import { Can } from '@/components/Can';
-import { DataTable } from '@/components/ui/DataTable';
+import { DataTable, type DataTableColumnDef } from '@/components/ui/DataTable';
 import { FileUpload } from '@/components/ui/FileUpload';
 import { Link } from '@/router';
 import { apiRequest } from '@/services/api';
 import { useRealtimeSnapshot } from '@/services/realtime';
-import { useAppDispatch } from '@/store/hooks';
-import { pushToast } from '@/store/slices/toastSlice';
 import type { PluginMeta } from '@/types/app';
 
 import taohLogo from '../../../images/taoh-logo.png';
@@ -30,7 +29,6 @@ interface SystemMonitorPayload {
 }
 
 export default function SystemMonitor() {
-    const dispatch = useAppDispatch();
     const [monitor, setMonitor] = useState<SystemMonitorPayload | null>(null);
     const { snapshot, connected } = useRealtimeSnapshot(6000);
 
@@ -47,11 +45,47 @@ export default function SystemMonitor() {
         void loadMonitor();
     }, [loadMonitor]);
 
-    const handleDeleteFailed = async (id: number) => {
-        await apiRequest(`/api/admin/monitor/failed/${id}`, { method: 'DELETE' });
-        dispatch(pushToast({ message: `Failed job #${id} dihapus.`, tone: 'info' }));
-        void loadMonitor();
-    };
+    const handleDeleteFailed = useCallback(
+        async (id: number) => {
+            await apiRequest(`/api/admin/monitor/failed/${id}`, { method: 'DELETE' });
+            toast.info(`Failed job #${id} dihapus.`);
+            void loadMonitor();
+        },
+        [loadMonitor],
+    );
+
+    const failedJobColumns = useMemo<DataTableColumnDef<FailedJobSummary>[]>(
+        () => [
+            {
+                accessorKey: 'id',
+                header: 'ID',
+                cell: ({ row }) => `#${row.original.id}`,
+            },
+            {
+                accessorKey: 'queue',
+                header: 'Queue',
+            },
+            {
+                accessorKey: 'failedAt',
+                header: 'Failed At',
+            },
+            {
+                id: 'action',
+                header: 'Aksi',
+                enableSorting: false,
+                cell: ({ row }) => (
+                    <button
+                        type="button"
+                        onClick={() => void handleDeleteFailed(row.original.id)}
+                        className="cursor-pointer text-red-600 hover:underline"
+                    >
+                        Hapus
+                    </button>
+                ),
+            },
+        ],
+        [handleDeleteFailed],
+    );
 
     return (
         <div className="min-h-screen bg-[#FDFDFC] text-[#1b1b18] dark:bg-[#0a0a0a] dark:text-[#EDEDEC]">
@@ -136,27 +170,10 @@ export default function SystemMonitor() {
                     <section className="rounded-lg border border-[#e3e3e0] bg-white p-6 dark:border-[#3E3A3A] dark:bg-[#161615]">
                         <h2 className="mb-3 text-sm font-semibold">Failed Jobs</h2>
                         <DataTable
-                            rows={monitor?.recentFailedJobs ?? []}
-                            getRowKey={(row) => row.id}
+                            data={monitor?.recentFailedJobs ?? []}
+                            columns={failedJobColumns}
+                            searchable={false}
                             emptyText="Tidak ada failed job."
-                            columns={[
-                                { key: 'id', header: 'ID', render: (r) => `#${r.id}` },
-                                { key: 'queue', header: 'Queue', render: (r) => r.queue },
-                                { key: 'failedAt', header: 'Failed At', render: (r) => r.failedAt },
-                                {
-                                    key: 'action',
-                                    header: 'Aksi',
-                                    render: (r) => (
-                                        <button
-                                            type="button"
-                                            onClick={() => void handleDeleteFailed(r.id)}
-                                            className="cursor-pointer text-red-600 hover:underline"
-                                        >
-                                            Hapus
-                                        </button>
-                                    ),
-                                },
-                            ]}
                         />
                     </section>
                 </Can>

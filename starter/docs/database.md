@@ -190,10 +190,14 @@ impl CourseFactory {
 }
 ```
 
-Tambahkan seeder di `database/seeders/mod.rs` lalu jalankan:
+Starter kit menyertakan **`UserSeeder`** default (`database/seeders/user_seeder.rs`) yang secara idempoten mengisi akun uji (`admin@example.com`, `manager@example.com`, `test@example.com` dengan password `password`, beserta 5 akun contoh).
+
+Buat seeder baru dengan `taoh make:seeder` lalu jalankan:
 
 ```shell
-taoh db:seed
+taoh make:seeder CourseSeeder  # Membuat database/seeders/course_seeder.rs
+taoh db:seed                   # Menjalankan DatabaseSeeder (termasuk UserSeeder)
+taoh db:seed user_seeder       # Menjalankan UserSeeder saja
 ```
 
 <a name="redis"></a>
