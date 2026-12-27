@@ -82,6 +82,8 @@ Buka `http://localhost:8000`.
 | `taoh make:model <Nama> [-m] [-f] [-p] [-s]` | Generate model (+ opsional migration, factory, policy, seeder) |
 | `taoh make:seeder / migration / handler / middleware / job / command` | Generator scaffold backend siap pakai |
 | `taoh make:crud <Nama>` | Generate full-stack CRUD (Model, Migration, Seeder, Handler, Redux, TanStack Table UI) |
+| `taoh make:auth [--jwt]` | Generate scaffolding autentikasi JWT HS256 (service, middleware, API handler, TS client) |
+| `taoh make:export / make:import <Nama> --model <Model>` | Generate service ekspor/impor CSV terhubung langsung ke Model beserta validasi per baris |
 | `taoh types:generate` | Generate interface TypeScript dari struct Rust (`resources/js/types/generated.ts`) |
 | `taoh make:rbac` / `taoh rbac:list` | Scaffold RBAC bawaan & tampilkan daftar role/permission |
 | `taoh make:plugin <nama>` / `taoh plugins:list` | Generate plugin baru (`--crate` untuk crate terpisah) & daftar plugin aktif |

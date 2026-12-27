@@ -5,6 +5,9 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **CLI Export & Import Service Generator (`taoh make:export` & `taoh make:import`)**:
+  - `taoh make:export <Nama> --model <Model>`: men-generate service ekspor CSV RFC 4180 (dengan UTF-8 BOM untuk Excel) di `src/exports/` yang otomatis membaca field publik model (melewati field sensitif seperti `password`/`token_hash`) dan menyediakan `to_csv()` + `to_response("file.csv")`.
+  - `taoh make:import <Nama> --model <Model>`: men-generate service impor CSV di `src/imports/` lengkap dengan parser RFC 4180, validasi header & baris demi baris (`ImportReport` dengan nomor baris error spesifik), serta helper `import_bytes()` / `import_csv()`.
 - **JWT Authentication Scaffolding (`taoh make:auth`) & Built-in HS256 JWT (`taoh::crypt::jwt`)**:
   - Modul `taoh::crypt::jwt` (`encode_hs256`, `decode_hs256`, `JwtClaims`, `JwtError`) dengan verifikasi HMAC-SHA256 *constant-time* dan validasi `exp` / `alg` tanpa dependensi eksternal tambahan.
   - Perintah CLI `taoh make:auth` (`--jwt`, `--force`) menghasilkan scaffolding autentikasi JWT lengkap: `src/services/jwt.rs` (access + refresh token), middleware `src/http/middleware/jwt_auth.rs`, handler `src/http/handlers/jwt_auth.rs` (`/api/jwt/{register,login,refresh,me,logout}`), serta klien TypeScript `resources/js/services/jwtAuth.ts` dengan auto-refresh token.

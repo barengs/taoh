@@ -1081,6 +1081,515 @@ impl {struct_name} {{
     ))
 }
 
+pub fn make_export(name: &str, model: Option<&str>) -> io::Result<String> {
+    make_export_in(Path::new("."), name, model)
+}
+
+pub fn make_export_in(root: &Path, name: &str, model: Option<&str>) -> io::Result<String> {
+    validate_identifier(name)?;
+    if let Some(m) = model {
+        validate_identifier(m)?;
+    }
+
+    let struct_name = {
+        let pascal = to_pascal_case(name);
+        if pascal.ends_with("Export") {
+            pascal
+        } else {
+            format!("{pascal}Export")
+        }
+    };
+    let module_name = to_snake_case(&struct_name);
+    let model_name = model
+        .map(to_pascal_case)
+        .unwrap_or_else(|| infer_model_from_service(&struct_name, "Export"));
+    let model_module = to_snake_case(&model_name);
+
+    let dir = root.join("src/exports");
+    fs::create_dir_all(&dir)?;
+    let file_path = dir.join(format!("{module_name}.rs"));
+    if file_path.exists() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("export service `{}` already exists", file_path.display()),
+        ));
+    }
+
+    let fields = inspect_model_public_fields(root, &model_module);
+    let export_fields: Vec<(String, String)> = if fields.is_empty() {
+        vec![
+            ("id".to_owned(), "u64".to_owned()),
+            ("name".to_owned(), "String".to_owned()),
+        ]
+    } else {
+        fields
+    };
+
+    let headers_lit = export_fields
+        .iter()
+        .map(|(f, _)| format!("\"{f}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    let row_exprs = export_fields
+        .iter()
+        .map(|(f, ty)| {
+            if ty.starts_with("Option<") {
+                format!(
+                    "            record.{f}.as_ref().map(ToString::to_string).unwrap_or_default(),"
+                )
+            } else {
+                format!("            record.{f}.to_string(),")
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n");
+
+    let source = format!(
+        r#"use taoh::http::{{StatusCode, header}};
+use taoh::prelude::*;
+
+use crate::models::{model_name};
+
+/// Model-connected CSV export service for [`{model_name}`].
+#[derive(Debug, Default, Clone, Copy)]
+pub struct {struct_name};
+
+impl {struct_name} {{
+    /// Column headers written as the first CSV row.
+    #[must_use]
+    pub fn headers(&self) -> Vec<&'static str> {{
+        vec![{headers_lit}]
+    }}
+
+    /// Maps a single [`{model_name}`] record into CSV cell values.
+    #[must_use]
+    pub fn map_row(&self, record: &{model_name}) -> Vec<String> {{
+        vec![
+{row_exprs}
+        ]
+    }}
+
+    /// Queries all [`{model_name}`] records and serializes them into RFC 4180 CSV
+    /// with a UTF-8 BOM for clean Microsoft Excel compatibility.
+    pub async fn to_csv(&self) -> taoh::Result<String> {{
+        let records = {model_name}::query()
+            .order_by({model_name}::id)
+            .get()
+            .await?;
+
+        let mut csv = String::from("\u{{FEFF}}");
+        csv.push_str(&encode_csv_row(
+            &self.headers().into_iter().map(str::to_owned).collect::<Vec<_>>(),
+        ));
+
+        for record in &records {{
+            csv.push_str(&encode_csv_row(&self.map_row(record)));
+        }}
+
+        Ok(csv)
+    }}
+
+    /// Builds a downloadable HTTP `text/csv` attachment response.
+    pub async fn to_response(&self, filename: &str) -> taoh::Result<Response> {{
+        let csv = self.to_csv().await?;
+        let safe_name: String = filename
+            .chars()
+            .filter(|ch| ch.is_ascii_alphanumeric() || matches!(ch, '.' | '-' | '_'))
+            .collect();
+        let download_name = if safe_name.is_empty() {{
+            "{module_name}.csv".to_owned()
+        }} else {{
+            safe_name
+        }};
+
+        let mut response = (StatusCode::OK, csv).into_response();
+        response.headers_mut().insert(
+            header::CONTENT_TYPE,
+            "text/csv; charset=utf-8".parse().expect("valid content-type"),
+        );
+        if let Ok(disposition) = format!("attachment; filename=\"{{download_name}}\"").parse() {{
+            response.headers_mut().insert(header::CONTENT_DISPOSITION, disposition);
+        }}
+
+        Ok(response)
+    }}
+}}
+
+fn encode_csv_row(cells: &[String]) -> String {{
+    let mut line = String::new();
+    for (idx, cell) in cells.iter().enumerate() {{
+        if idx > 0 {{
+            line.push(',');
+        }}
+        if cell.contains([',', '"', '\n', '\r']) {{
+            line.push('"');
+            line.push_str(&cell.replace('"', "\"\""));
+            line.push('"');
+        }} else {{
+            line.push_str(cell);
+        }}
+    }}
+    line.push_str("\r\n");
+    line
+}}
+"#
+    );
+
+    fs::write(&file_path, source)?;
+    append_mod_export(
+        &dir.join("mod.rs"),
+        &format!("pub mod {module_name};\npub use {module_name}::{struct_name};\n"),
+        &format!("mod {module_name};"),
+    )?;
+
+    Ok(format!(
+        "Created export service `{struct_name}` (model: `{model_name}`) at {}\n  Ensure `pub mod exports;` is declared in `src/lib.rs`, then return `{struct_name}.to_response(\"{model_module}s.csv\").await` from a handler.",
+        file_path.display()
+    ))
+}
+
+pub fn make_import(name: &str, model: Option<&str>) -> io::Result<String> {
+    make_import_in(Path::new("."), name, model)
+}
+
+pub fn make_import_in(root: &Path, name: &str, model: Option<&str>) -> io::Result<String> {
+    validate_identifier(name)?;
+    if let Some(m) = model {
+        validate_identifier(m)?;
+    }
+
+    let struct_name = {
+        let pascal = to_pascal_case(name);
+        if pascal.ends_with("Import") {
+            pascal
+        } else {
+            format!("{pascal}Import")
+        }
+    };
+    let module_name = to_snake_case(&struct_name);
+    let model_name = model
+        .map(to_pascal_case)
+        .unwrap_or_else(|| infer_model_from_service(&struct_name, "Import"));
+    let model_module = to_snake_case(&model_name);
+    let table_name = pluralize(&model_module);
+
+    let dir = root.join("src/imports");
+    fs::create_dir_all(&dir)?;
+    let file_path = dir.join(format!("{module_name}.rs"));
+    if file_path.exists() {
+        return Err(io::Error::new(
+            io::ErrorKind::AlreadyExists,
+            format!("import service `{}` already exists", file_path.display()),
+        ));
+    }
+
+    let fields = inspect_model_public_fields(root, &model_module);
+    let writable_fields: Vec<String> = fields
+        .into_iter()
+        .map(|(name, _)| name)
+        .filter(|name| !matches!(name.as_str(), "id" | "created_at" | "updated_at" | "email_verified_at"))
+        .collect();
+    let required_fields: Vec<String> = if writable_fields.is_empty() {
+        vec!["name".to_owned()]
+    } else {
+        writable_fields
+    };
+
+    let required_lit = required_fields
+        .iter()
+        .map(|f| format!("\"{f}\""))
+        .collect::<Vec<_>>()
+        .join(", ");
+
+    let first_field = &required_fields[0];
+
+    let source = format!(
+        r#"use std::collections::HashMap;
+
+use serde::Serialize;
+use taoh::db::{{self, values}};
+
+use crate::models::{model_name};
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportRowError {{
+    pub row: usize,
+    pub field: String,
+    pub message: String,
+}}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ImportReport {{
+    pub total_rows: usize,
+    pub imported: usize,
+    pub skipped: usize,
+    pub errors: Vec<ImportRowError>,
+}}
+
+/// Model-connected CSV import service for [`{model_name}`] with row-level validation.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct {struct_name};
+
+impl {struct_name} {{
+    /// Required CSV header names validated before importing rows.
+    #[must_use]
+    pub fn required_headers(&self) -> &'static [&'static str] {{
+        &[{required_lit}]
+    }}
+
+    /// Imports UTF-8 CSV bytes (for example from an uploaded file).
+    pub async fn import_bytes(&self, bytes: &[u8]) -> taoh::Result<ImportReport> {{
+        let text = std::str::from_utf8(bytes)
+            .map_err(|_| taoh::error::fail("CSV file must be valid UTF-8"))?;
+        self.import_csv(text).await
+    }}
+
+    /// Validates and imports every data row from a CSV string into `{table_name}`,
+    /// returning a structured [`ImportReport`] with exact row numbers for any failures.
+    pub async fn import_csv(&self, csv: &str) -> taoh::Result<ImportReport> {{
+        let clean = csv.strip_prefix('\u{{FEFF}}').unwrap_or(csv);
+        let mut rows = parse_csv(clean);
+        let Some(headers_raw) = rows.first().cloned() else {{
+            return Ok(ImportReport {{
+                total_rows: 0,
+                imported: 0,
+                skipped: 0,
+                errors: vec![ImportRowError {{
+                    row: 1,
+                    field: "file".to_owned(),
+                    message: "CSV file is empty.".to_owned(),
+                }}],
+            }});
+        }};
+
+        let headers: Vec<String> = headers_raw
+            .into_iter()
+            .map(|h| h.trim().to_ascii_lowercase())
+            .collect();
+
+        let mut errors = Vec::new();
+        for required in self.required_headers() {{
+            if !headers.iter().any(|h| h == required) {{
+                errors.push(ImportRowError {{
+                    row: 1,
+                    field: (*required).to_owned(),
+                    message: format!("Header wajib `{{required}}` tidak ditemukan."),
+                }});
+            }}
+        }}
+        if !errors.is_empty() {{
+            return Ok(ImportReport {{
+                total_rows: rows.len().saturating_sub(1),
+                imported: 0,
+                skipped: rows.len().saturating_sub(1),
+                errors,
+            }});
+        }}
+
+        let data_rows = rows.split_off(1);
+        let total_rows = data_rows.len();
+        let mut imported = 0usize;
+        let mut skipped = 0usize;
+
+        for (index, cells) in data_rows.into_iter().enumerate() {{
+            let row_number = index + 2;
+            if cells.iter().all(|c| c.trim().is_empty()) {{
+                skipped += 1;
+                continue;
+            }}
+
+            let mut map: HashMap<&str, String> = HashMap::new();
+            for (col_idx, header) in headers.iter().enumerate() {{
+                let value = cells.get(col_idx).map(|v| v.trim().to_owned()).unwrap_or_default();
+                map.insert(header.as_str(), value);
+            }}
+
+            let mut row_valid = true;
+            for required in self.required_headers() {{
+                if map.get(*required).is_none_or(|v| v.is_empty()) {{
+                    errors.push(ImportRowError {{
+                        row: row_number,
+                        field: (*required).to_owned(),
+                        message: format!("Kolom `{{required}}` wajib diisi."),
+                    }});
+                    row_valid = false;
+                }}
+            }}
+
+            if !row_valid {{
+                skipped += 1;
+                continue;
+            }}
+
+            match self.persist_row(&map).await {{
+                Ok(()) => imported += 1,
+                Err(err) => {{
+                    skipped += 1;
+                    errors.push(ImportRowError {{
+                        row: row_number,
+                        field: "{first_field}".to_owned(),
+                        message: err.to_string(),
+                    }});
+                }}
+            }}
+        }}
+
+        Ok(ImportReport {{
+            total_rows,
+            imported,
+            skipped,
+            errors,
+        }})
+    }}
+
+    /// Persists a single validated CSV row into `{table_name}`.
+    /// Customize this method to map additional columns of [`{model_name}`].
+    async fn persist_row(&self, row: &HashMap<&str, String>) -> taoh::Result<()> {{
+        let _ = std::marker::PhantomData::<{model_name}>;
+        let now = taoh::now();
+        let primary_val = row.get("{first_field}").map(String::as_str).unwrap_or_default();
+
+        db::table("{table_name}")
+            .insert(values! {{
+                {first_field}: primary_val,
+                created_at: &now,
+                updated_at: &now,
+            }})
+            .await?;
+
+        Ok(())
+    }}
+}}
+
+fn parse_csv(input: &str) -> Vec<Vec<String>> {{
+    let mut rows = Vec::new();
+    let mut row = Vec::new();
+    let mut cell = String::new();
+    let mut chars = input.chars().peekable();
+    let mut in_quotes = false;
+
+    while let Some(ch) = chars.next() {{
+        if in_quotes {{
+            if ch == '"' {{
+                if chars.peek() == Some(&'"') {{
+                    let _ = chars.next();
+                    cell.push('"');
+                }} else {{
+                    in_quotes = false;
+                }}
+            }} else {{
+                cell.push(ch);
+            }}
+        }} else {{
+            match ch {{
+                '"' if cell.is_empty() => in_quotes = true,
+                ',' => {{
+                    row.push(std::mem::take(&mut cell));
+                }}
+                '\r' => {{
+                    if chars.peek() == Some(&'\n') {{
+                        let _ = chars.next();
+                    }}
+                    row.push(std::mem::take(&mut cell));
+                    rows.push(std::mem::take(&mut row));
+                }}
+                '\n' => {{
+                    row.push(std::mem::take(&mut cell));
+                    rows.push(std::mem::take(&mut row));
+                }}
+                other => cell.push(other),
+            }}
+        }}
+    }}
+
+    if !cell.is_empty() || !row.is_empty() {{
+        row.push(cell);
+        rows.push(row);
+    }}
+
+    rows
+}}
+"#
+    );
+
+    fs::write(&file_path, source)?;
+    append_mod_export(
+        &dir.join("mod.rs"),
+        &format!("pub mod {module_name};\npub use {module_name}::{struct_name};\n"),
+        &format!("mod {module_name};"),
+    )?;
+
+    Ok(format!(
+        "Created import service `{struct_name}` (model: `{model_name}`) at {}\n  Ensure `pub mod imports;` is declared in `src/lib.rs`, then call `{struct_name}.import_bytes(&bytes).await` from an upload handler.",
+        file_path.display()
+    ))
+}
+
+fn infer_model_from_service(struct_name: &str, suffix: &str) -> String {
+    let base = struct_name.strip_suffix(suffix).unwrap_or(struct_name);
+    if let Some(stem) = base.strip_suffix("ies") {
+        format!("{stem}y")
+    } else if let Some(stem) = base.strip_suffix('s') {
+        stem.to_owned()
+    } else if base.is_empty() {
+        "User".to_owned()
+    } else {
+        base.to_owned()
+    }
+}
+
+fn inspect_model_public_fields(root: &Path, model_module: &str) -> Vec<(String, String)> {
+    let path = root.join("src/models").join(format!("{model_module}.rs"));
+    let Ok(source) = fs::read_to_string(path) else {
+        return Vec::new();
+    };
+
+    let mut fields = Vec::new();
+    let mut in_model_struct = false;
+    let mut saw_model_attr = false;
+    let mut skip_next = false;
+
+    for raw_line in source.lines() {
+        let line = raw_line.trim();
+        if line.starts_with("#[model") {
+            saw_model_attr = true;
+            continue;
+        }
+        if saw_model_attr && line.starts_with("pub struct ") && line.ends_with('{') {
+            in_model_struct = true;
+            saw_model_attr = false;
+            continue;
+        }
+        if !in_model_struct {
+            continue;
+        }
+        if line == "}" {
+            break;
+        }
+        if line.contains("serde(skip)") {
+            skip_next = true;
+            continue;
+        }
+        if let Some(rest) = line.strip_prefix("pub ")
+            && let Some((field_name, field_type)) = rest.split_once(':')
+        {
+            let name = field_name.trim();
+            let ty = field_type.trim().trim_end_matches(',').trim();
+            if skip_next || matches!(name, "password" | "remember_token" | "token_hash") {
+                skip_next = false;
+                continue;
+            }
+            fields.push((name.to_owned(), ty.to_owned()));
+        }
+        skip_next = false;
+    }
+
+    fields
+}
+
 fn append_mod_export(mod_file: &Path, entry: &str, guard: &str) -> io::Result<()> {
     if mod_file.exists() {
         let mut existing = fs::read_to_string(mod_file)?;
@@ -1250,6 +1759,18 @@ mod tests {
         assert!(dir.join("src/http/handlers/articles.rs").exists());
         assert!(dir.join("resources/js/store/slices/articleSlice.ts").exists());
         assert!(dir.join("resources/js/pages/ArticlePage.tsx").exists());
+
+        make_export_in(&dir, "ArticlesExport", Some("Article")).unwrap();
+        let export_src = fs::read_to_string(dir.join("src/exports/articles_export.rs")).unwrap();
+        assert!(export_src.contains("pub struct ArticlesExport"));
+        assert!(export_src.contains("use crate::models::Article;"));
+        assert!(export_src.contains("\"name\""));
+
+        make_import_in(&dir, "ArticlesImport", Some("Article")).unwrap();
+        let import_src = fs::read_to_string(dir.join("src/imports/articles_import.rs")).unwrap();
+        assert!(import_src.contains("pub struct ArticlesImport"));
+        assert!(import_src.contains("use crate::models::Article;"));
+        assert!(import_src.contains("ImportReport"));
 
         let _ = fs::remove_dir_all(&dir);
     }

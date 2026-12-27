@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### CLI Export & Import Service (`taoh make:export` & `taoh make:import`)
+- **`taoh make:export <Nama> --model <Model>`**: menghasilkan service ekspor CSV siap unduh (`to_csv()`, `to_response()`) dengan UTF-8 BOM untuk Excel dan pemetaan kolom otomatis dari struct model (field sensitif otomatis dilewati).
+- **`taoh make:import <Nama> --model <Model>`**: menghasilkan service impor CSV dengan parser RFC 4180, validasi header & baris demi baris (`ImportReport` berisi daftar error beserta nomor baris), serta `import_bytes()` untuk file upload.
+
 ### JWT Auth Scaffolding (`taoh make:auth`) & `taoh::crypt::jwt`
 - **`taoh::crypt::jwt`**: modul HS256 JWT bawaan (`encode_hs256`, `decode_hs256`, `JwtClaims`, `JwtError`) dengan verifikasi *constant-time*.
 - **`taoh make:auth`**: satu perintah CLI untuk men-generate `src/services/jwt.rs`, middleware `jwt_auth`, handler `/api/jwt/{register,login,refresh,me,logout}`, dan klien TypeScript `resources/js/services/jwtAuth.ts` dengan auto-refresh pada `401`.

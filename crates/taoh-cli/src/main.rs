@@ -127,6 +127,24 @@ enum Commands {
         /// Command name (e.g. `SyncReports`)
         name: String,
     },
+    /// Generate a model-connected CSV export service (`src/exports/<name>.rs`)
+    #[command(name = "make:export")]
+    MakeExport {
+        /// Export service name (e.g. `UsersExport` or `CoursesExport`)
+        name: String,
+        /// Model struct name to bind this export to (e.g. `User` or `Course`)
+        #[arg(short = 'm', long = "model")]
+        model: Option<String>,
+    },
+    /// Generate a model-connected CSV import service with row validation (`src/imports/<name>.rs`)
+    #[command(name = "make:import")]
+    MakeImport {
+        /// Import service name (e.g. `UsersImport` or `CoursesImport`)
+        name: String,
+        /// Model struct name to bind this import to (e.g. `User` or `Course`)
+        #[arg(short = 'm', long = "model")]
+        model: Option<String>,
+    },
     /// Generate a new Taoh plugin (`src/plugins/<name>.rs` or a standalone crate with `--crate`)
     #[command(name = "make:plugin")]
     MakePlugin {
@@ -232,6 +250,12 @@ fn main() -> ExitCode {
         Some(Commands::MakeMiddleware { name }) => print_result(generators::make_middleware(&name)),
         Some(Commands::MakeJob { name }) => print_result(generators::make_job(&name)),
         Some(Commands::MakeCommand { name }) => print_result(generators::make_command(&name)),
+        Some(Commands::MakeExport { name, model }) => {
+            print_result(generators::make_export(&name, model.as_deref()))
+        }
+        Some(Commands::MakeImport { name, model }) => {
+            print_result(generators::make_import(&name, model.as_deref()))
+        }
         Some(Commands::Upgrade { version }) => upgrade::run(version.as_deref()),
         Some(Commands::Doctor) => doctor::run(),
         Some(Commands::TypesGenerate { out }) => print_result(typegen::generate_types(&out)),
