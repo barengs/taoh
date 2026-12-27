@@ -44,6 +44,10 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
         headers,
     });
 
+    if (import.meta.env.DEV && typeof window !== 'undefined' && !path.startsWith('/api/_taoh/debugbar')) {
+        window.dispatchEvent(new Event('taoh:debugbar-refresh'));
+    }
+
     const contentType = response.headers.get('content-type') ?? '';
     const isJson = contentType.includes('application/json');
     const body: unknown = isJson ? await response.json() : await response.text();

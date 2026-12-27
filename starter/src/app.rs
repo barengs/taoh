@@ -16,7 +16,8 @@ pub fn configure() -> ApplicationBuilder {
             plugins
                 .add(plugins::SystemInfoPlugin)
                 .add(plugins::AuditLogPlugin)
-                .add(plugins::SettingsPlugin);
+                .add(plugins::SettingsPlugin)
+                .add(plugins::DebugbarPlugin);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();
@@ -30,8 +31,12 @@ pub fn configure() -> ApplicationBuilder {
         })
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
+                web.append(plugins::debugbar_profiler);
                 web.append(security_headers);
                 web.append(example_middleware);
+            });
+            middleware.api(|api| {
+                api.append(plugins::debugbar_profiler);
             });
         })
 }

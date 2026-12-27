@@ -5,6 +5,9 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Dev Debugbar & SQL Query Profiler (`DebugbarPlugin` & `<DevDebugbar />`)**:
+  - Plugin `DebugbarPlugin` + middleware `debugbar_profiler` (`/api/_taoh/debugbar`) khusus mode development (`APP_DEBUG=true && !production`) yang merekam daftar query SQL per request, durasi eksekusi, penanda slow query (`>= 50ms`), dan **deteksi N+1 query otomatis** (`>= 3x` fingerprint SQL identik).
+  - Panel mengambang `<DevDebugbar />` di sudut kiri bawah browser menampilkan tab **SQL Queries**, **Requests**, dan **Auth & App**; nonaktif total (`404`) di produksi.
 - **Development Bug Inspector (Backend Rust, SQL Diagnostics & Frontend React)**:
   - **SQL & Database Error Diagnostics** (`taoh-core` + `taoh-database` + `taoh-http`): panel khusus kesalahan SQL pada HTML Debug Page dan payload JSON `5xx` mode development (`APP_DEBUG=true`) berisi query SQL, driver, koneksi, SQLSTATE/kode error, constraint, bindings terproteksi, durasi, serta **Saran Perbaikan** otomatis (tabel/kolom belum dimigrasi, syntax error, unique/FK/NOT NULL violation, permission denied, dll.).
   - **Code Frame & Stack Trace Multi-Frame**: menyorot baris kode Rust bermasalah (`source.lines`) dan daftar stack frame (`APP` vs `VENDOR`) lengkap dengan tombol **Salin Laporan Bug (Markdown)**; otomatis disembunyikan total saat `APP_DEBUG=false`.

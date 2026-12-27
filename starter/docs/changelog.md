@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Dev Debugbar & SQL Query Profiler (`APP_DEBUG=true`)
+- **`DebugbarPlugin` & `debugbar_profiler`**: merekam setiap request beserta seluruh query SQL, durasi eksekusi, deteksi slow query (`>= 50ms`), serta **peringatan otomatis N+1 query** pada endpoint dev `/api/_taoh/debugbar` (otomatis `404` di produksi).
+- **`<DevDebugbar />`**: toolbar mengambang khusus mode development dengan tab **SQL Queries**, **Requests**, dan **Auth & App**.
+
 ### Development Bug Inspector (Backend Rust, SQL & Frontend React)
 - **Diagnostik Error SQL & Database**: saat `APP_DEBUG=true`, error query SQL menampilkan panel khusus berisi query SQL, driver, koneksi, kode SQLSTATE, constraint, durasi, bindings, dan **Saran Perbaikan** otomatis baik pada halaman debug HTML maupun payload JSON API `5xx`.
 - **Baris Kode Sumber & Stack Trace Multi-Frame**: halaman debug Rust dan respons JSON dev menyertakan cuplikan baris kode sumber dengan penanda baris bermasalah, daftar frame (`APP` vs `VENDOR`), serta tombol **Salin Laporan Bug (Markdown)**. Semua detail sensitif tetap otomatis disembunyikan saat `APP_DEBUG=false`.

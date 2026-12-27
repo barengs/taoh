@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 
+import { DevDebugbar } from '@/components/DevDebugbar';
 import { DevErrorOverlay } from '@/components/DevErrorOverlay';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { I18nProvider } from '@/i18n';
@@ -124,6 +125,7 @@ export default function AppShell() {
             <RouterProvider>
                 <RoutedViews />
                 <ToastContainer />
+                {import.meta.env.DEV && <DevDebugbar />}
                 {import.meta.env.DEV && <DevErrorOverlay />}
             </RouterProvider>
         </I18nProvider>
