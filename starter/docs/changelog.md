@@ -4,6 +4,11 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Service Audit Trail Sistem (Backend-Only)
+- **`AuditLogPlugin` v0.2 & `AuditEntry`**: merekam aktivitas domain dengan diff nilai lama/baru (`old_values`/`new_values`) serta **redaksi otomatis** field sensitif (`password`, `token`, `secret`).
+- **`audit_trail_middleware`**: otomatis mencatat semua request mutasi HTTP (`POST`/`PUT`/`PATCH`/`DELETE`) beserta aktor, IP, user-agent, kode status, dan durasi ke `audit_logs`.
+- **API JSON Terfilter & Retensi Terjadwal**: `GET /api/plugins/audit-log?action=&event=&subject=&actor_id=&limit=` (dilindungi izin `roles.view`, tanpa UI paksa sehingga bebas dihubungkan ke UI aplikasi Anda) plus pembersihan otomatis harian via `AUDIT_LOG_RETENTION_DAYS`.
+
 ### Real-Time Push via SSE (`/api/realtime/stream` & `useRealtimeEvent`)
 - **`RealtimePlugin` & `RealtimeHub`**: push event real-time berbasis Server-Sent Events (`GET /api/realtime/stream`) dengan isolasi saluran per pengguna (`broadcast_to_user`) dan broadcast global (`broadcast_all`).
 - **React `useRealtimeEvent` & Live `<NotificationBell />`**: koneksi `EventSource` bersama per tab browser sehingga notifikasi baru (`notification.created`) muncul seketika beserta toast real-time.

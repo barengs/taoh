@@ -34,11 +34,13 @@ pub fn configure() -> ApplicationBuilder {
         .with_middleware(|middleware, _| {
             middleware.web(|web| {
                 web.append(plugins::debugbar_profiler);
+                web.append(plugins::audit_trail_middleware);
                 web.append(security_headers);
                 web.append(example_middleware);
             });
             middleware.api(|api| {
                 api.append(plugins::debugbar_profiler);
+                api.append(plugins::audit_trail_api_middleware);
             });
         })
 }

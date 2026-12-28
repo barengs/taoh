@@ -1,4 +1,5 @@
 use serde::Serialize;
+use serde_json::json;
 use taoh::auth::Authenticated;
 use taoh::http::Created;
 use taoh::prelude::*;
@@ -6,6 +7,7 @@ use taoh::rbac::{DEFAULT_GUARD, HasRoles, Permission, Role, RoleWithPermissions}
 use taoh::routing::Params;
 
 use crate::models::User;
+use crate::plugins::{AuditEntry, AuditLogPlugin};
 
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -91,14 +93,25 @@ pub async fn permissions_store(Valid(input): Valid<SavePermission>) -> taoh::Res
 }
 
 pub async fn sync_user_roles(
+    Authenticated(actor): Authenticated<User>,
     target: User,
     Valid(input): Valid<SyncUserRoles>,
 ) -> taoh::Result<Json<UserAccess>> {
+    let previous_roles = target.role_names().await?;
     let names: Vec<&str> = input.roles.iter().map(String::as_str).collect();
     target.sync_roles(&names).await?;
 
     let roles = target.role_names().await?;
     let permissions = target.all_permissions().await?;
+
+    let _ = AuditLogPlugin::log(
+        AuditEntry::new("rbac.user_roles_synced")
+            .event("updated")
+            .actor(actor.id, Some(actor.email))
+            .subject("User", Some(target.id.to_string()))
+            .diff(&json!({ "roles": previous_roles }), &json!({ "roles": &roles })),
+    )
+    .await;
 
     Ok(Json(UserAccess {
         user_id: target.id,

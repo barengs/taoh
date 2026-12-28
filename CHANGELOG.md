@@ -5,6 +5,10 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Service Audit Trail Sistem Lengkap (`AuditLogPlugin`, `AuditEntry` & `audit_trail_middleware`)**:
+  - Skema `audit_logs` diperluas (`actor_type`, `actor_email`, `event`, `subject_id`, `method`, `path`, `status_code`, `ip_address`, `user_agent`, `old_values`, `new_values`, `duration_ms`).
+  - Middleware otomatis `audit_trail_middleware` merekam seluruh mutasi HTTP (`POST`, `PUT`, `PATCH`, `DELETE`) beserta aktor, IP, user-agent, status, dan durasi.
+  - Builder `AuditEntry` dengan diff perubahan field otomatis (`diff()`) dan **redaksi otomatis kunci sensitif** (`password`, `token`, `secret`, `cookie`, dll.), pembersihan retensi terjadwal (`AUDIT_LOG_RETENTION_DAYS`), serta API JSON terfilter `GET /api/plugins/audit-log?action=&event=&subject=&actor_id=&limit=` (tanpa UI bawaan agar fleksibel untuk UI aplikasi pengguna).
 - **Real-Time Push via SSE (`RealtimePlugin`, `/api/realtime/stream` & `useRealtimeEvent`)**:
   - `RealtimePlugin` & `RealtimeHub` (berbasis `taoh::http::sse::EventStream` + `tokio::sync::broadcast`) mendorong event real-time terisolasi per pengguna (`broadcast_to_user`) maupun global (`broadcast_all`) melalui `GET /api/realtime/stream` dengan *keep-alive* otomatis.
   - Hook React `useRealtimeEvent(eventName, handler)` berbagi satu koneksi `EventSource` per tab; `<NotificationBell />` kini menerima notifikasi `notification.created` secara instan tanpa menunggu polling.

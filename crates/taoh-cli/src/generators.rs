@@ -334,7 +334,7 @@ pub async fn refresh(Valid(input): Valid<JwtRefreshInput>) -> taoh::Result<Respo
 }
 
 pub async fn me(request: Request) -> taoh::Result<Response> {
-    let Some(claims) = request.extensions().get::<JwtClaims>().cloned() else {
+    let Some(claims) = request.extension::<JwtClaims>().cloned() else {
         return Ok((
             StatusCode::UNAUTHORIZED,
             Json(json!({ "message": "Unauthenticated." })),
