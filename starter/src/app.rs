@@ -18,7 +18,8 @@ pub fn configure() -> ApplicationBuilder {
                 .add(plugins::AuditLogPlugin)
                 .add(plugins::SettingsPlugin)
                 .add(plugins::DebugbarPlugin)
-                .add(plugins::DevMailPlugin);
+                .add(plugins::DevMailPlugin)
+                .add(plugins::RealtimePlugin);
         })
         .with_auth(|auth, _| {
             auth.session::<model::Users<User>>();

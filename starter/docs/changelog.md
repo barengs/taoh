@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+### Real-Time Push via SSE (`/api/realtime/stream` & `useRealtimeEvent`)
+- **`RealtimePlugin` & `RealtimeHub`**: push event real-time berbasis Server-Sent Events (`GET /api/realtime/stream`) dengan isolasi saluran per pengguna (`broadcast_to_user`) dan broadcast global (`broadcast_all`).
+- **React `useRealtimeEvent` & Live `<NotificationBell />`**: koneksi `EventSource` bersama per tab browser sehingga notifikasi baru (`notification.created`) muncul seketika beserta toast real-time.
+
 ### CLI Export & Import Service (`taoh make:export` & `taoh make:import`)
 - **`taoh make:export <Nama> --model <Model>`**: menghasilkan service ekspor CSV siap unduh (`to_csv()`, `to_response()`) dengan UTF-8 BOM untuk Excel dan pemetaan kolom otomatis dari struct model (field sensitif otomatis dilewati).
 - **`taoh make:import <Nama> --model <Model>`**: menghasilkan service impor CSV dengan parser RFC 4180, validasi header & baris demi baris (`ImportReport` berisi daftar error beserta nomor baris), serta `import_bytes()` untuk file upload.

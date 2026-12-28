@@ -1,4 +1,5 @@
 use serde::Serialize;
+use serde_json::json;
 use taoh::auth::Authenticated;
 use taoh::db::{self, col, values};
 use taoh::http::StatusCode;
@@ -7,6 +8,7 @@ use taoh::routing::Params;
 use taoh::time::Timestamp;
 
 use crate::models::User;
+use crate::plugins::realtime;
 
 #[derive(Debug, Clone, Serialize, db::FromRow)]
 #[serde(rename_all = "camelCase")]
@@ -44,6 +46,18 @@ pub async fn notify(
             updated_at: &now,
         })
         .await?;
+
+    realtime::broadcast_to_user(
+        user_id,
+        "notification.created",
+        json!({
+            "title": title.as_ref(),
+            "body": body.as_ref(),
+            "actionUrl": action_url,
+        }),
+    )
+    .await;
+
     Ok(())
 }
 

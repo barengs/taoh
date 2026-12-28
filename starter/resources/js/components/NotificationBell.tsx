@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { toast } from 'react-toastify';
 
 import { useNavigate } from '@/router';
 import { apiRequest } from '@/services/api';
+import { useRealtimeEvent } from '@/services/realtime';
 
 interface NotificationItem {
     id: number;
@@ -34,6 +36,13 @@ export function NotificationBell() {
     useEffect(() => {
         void load();
     }, [load]);
+
+    useRealtimeEvent<{ title?: string; body?: string }>('notification.created', (payload) => {
+        void load();
+        if (payload?.title) {
+            toast.info(`${payload.title}${payload.body ? `: ${payload.body}` : ''}`);
+        }
+    });
 
     const handleMarkRead = async (item: NotificationItem) => {
         if (!item.readAt) {

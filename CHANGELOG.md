@@ -5,6 +5,9 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 ## [Unreleased]
 
 ### Added
+- **Real-Time Push via SSE (`RealtimePlugin`, `/api/realtime/stream` & `useRealtimeEvent`)**:
+  - `RealtimePlugin` & `RealtimeHub` (berbasis `taoh::http::sse::EventStream` + `tokio::sync::broadcast`) mendorong event real-time terisolasi per pengguna (`broadcast_to_user`) maupun global (`broadcast_all`) melalui `GET /api/realtime/stream` dengan *keep-alive* otomatis.
+  - Hook React `useRealtimeEvent(eventName, handler)` berbagi satu koneksi `EventSource` per tab; `<NotificationBell />` kini menerima notifikasi `notification.created` secara instan tanpa menunggu polling.
 - **CLI Export & Import Service Generator (`taoh make:export` & `taoh make:import`)**:
   - `taoh make:export <Nama> --model <Model>`: men-generate service ekspor CSV RFC 4180 (dengan UTF-8 BOM untuk Excel) di `src/exports/` yang otomatis membaca field publik model (melewati field sensitif seperti `password`/`token_hash`) dan menyediakan `to_csv()` + `to_response("file.csv")`.
   - `taoh make:import <Nama> --model <Model>`: men-generate service impor CSV di `src/imports/` lengkap dengan parser RFC 4180, validasi header & baris demi baris (`ImportReport` dengan nomor baris error spesifik), serta helper `import_bytes()` / `import_csv()`.

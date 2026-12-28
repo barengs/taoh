@@ -14,13 +14,14 @@ async fn built_in_plugins_are_registered_and_serve_system_info(app: Application)
     assert!(registry.has("settings"));
     assert!(registry.has("debugbar"));
     assert!(registry.has("dev-mail"));
+    assert!(registry.has("realtime"));
     assert_eq!(registry.get("system-info").map(|plugin| plugin.version), Some("0.1.0"));
 
     app.get("/api/plugins/system-info")
         .await
         .assert_ok()
         .assert_json_path("taohVersion", taoh::VERSION)
-        .assert_json_path("pluginCount", 5);
+        .assert_json_path("pluginCount", 6);
 }
 
 #[taoh::test]
