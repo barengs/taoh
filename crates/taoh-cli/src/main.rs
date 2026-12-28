@@ -163,7 +163,7 @@ enum Commands {
     /// Upgrade `taoh-cli` directly from GitHub Releases (verifies SHA-256 checksum)
     #[command(alias = "self-update")]
     Upgrade {
-        /// Install a specific release tag (e.g. `v0.2.11`); defaults to latest
+        /// Install a specific release tag (e.g. `v0.3.0`); defaults to latest
         #[arg(long)]
         version: Option<String>,
     },

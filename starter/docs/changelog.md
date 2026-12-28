@@ -4,6 +4,10 @@ Daftar pembaruan yang disiapkan untuk rilis berikutnya dari **Taoh Framework**.
 
 ## Versi Berikutnya (Unreleased)
 
+_Belum ada perubahan baru._
+
+## v0.3.0 (2026-12-28)
+
 ### Service Audit Trail Sistem (Backend-Only)
 - **`AuditLogPlugin` v0.2 & `AuditEntry`**: merekam aktivitas domain dengan diff nilai lama/baru (`old_values`/`new_values`) serta **redaksi otomatis** field sensitif (`password`, `token`, `secret`).
 - **`audit_trail_middleware`**: otomatis mencatat semua request mutasi HTTP (`POST`/`PUT`/`PATCH`/`DELETE`) beserta aktor, IP, user-agent, kode status, dan durasi ke `audit_logs`.

@@ -4,6 +4,8 @@ Seluruh perubahan penting untuk rilis berikutnya dicatat di bawah bagian **Unrel
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-28
+
 ### Added
 - **Service Audit Trail Sistem Lengkap (`AuditLogPlugin`, `AuditEntry` & `audit_trail_middleware`)**:
   - Skema `audit_logs` diperluas (`actor_type`, `actor_email`, `event`, `subject_id`, `method`, `path`, `status_code`, `ip_address`, `user_agent`, `old_values`, `new_values`, `duration_ms`).

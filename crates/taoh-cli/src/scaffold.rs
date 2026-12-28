@@ -341,6 +341,9 @@ fn is_optional_fullstack_file(rel: &str) -> bool {
         rel,
         "resources/js/pages/auth/Login.tsx"
             | "resources/js/pages/auth/Register.tsx"
+            | "resources/js/pages/auth/ForgotPassword.tsx"
+            | "resources/js/pages/auth/ResetPassword.tsx"
+            | "resources/js/pages/auth/VerifyEmail.tsx"
             | "resources/js/pages/Dashboard.tsx"
             | "resources/js/pages/settings/Profile.tsx"
             | "resources/js/pages/admin/Rbac.tsx"
@@ -355,6 +358,8 @@ fn apply_minimal_preset(target: &std::path::Path) -> io::Result<()> {
             &app_shell,
             r#"import { useEffect } from 'react';
 
+import { DevDebugbar } from '@/components/DevDebugbar';
+import { DevErrorOverlay } from '@/components/DevErrorOverlay';
 import { ToastContainer } from '@/components/ui/ToastContainer';
 import { I18nProvider } from '@/i18n';
 import ErrorPage from '@/pages/Error';
@@ -399,6 +404,8 @@ export default function AppShell() {
             <RouterProvider>
                 <RoutedViews />
                 <ToastContainer />
+                {import.meta.env.DEV && <DevDebugbar />}
+                {import.meta.env.DEV && <DevErrorOverlay />}
             </RouterProvider>
         </I18nProvider>
     );
