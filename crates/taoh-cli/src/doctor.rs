@@ -185,17 +185,22 @@ fn tool_version(program: &str, args: &[&str]) -> Option<String> {
     if text.is_empty() { None } else { Some(text) }
 }
 
-fn rust_meets_minimum(rustc_output: &str, min_major: u32, min_minor: u32) -> bool {
+pub(crate) fn rust_meets_minimum(rustc_output: &str, min_major: u32, min_minor: u32) -> bool {
     let Some(version_token) = rustc_output.split_whitespace().nth(1) else {
         return true;
     };
-    let mut parts = version_token.split('.');
+    version_meets_minimum(version_token, min_major, min_minor)
+}
+
+pub(crate) fn version_meets_minimum(version_token: &str, min_major: u32, min_minor: u32) -> bool {
+    let cleaned = version_token.trim().trim_start_matches('v');
+    let mut parts = cleaned.split('.');
     let major = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
     let minor = parts.next().and_then(|s| s.parse::<u32>().ok()).unwrap_or(0);
     (major, minor) >= (min_major, min_minor)
 }
 
-fn check_dir_writable(dir: &Path) -> Option<String> {
+pub(crate) fn check_dir_writable(dir: &Path) -> Option<String> {
     let probe = dir.join(format!(".taoh-doctor-probe-{}", std::process::id()));
     match fs::File::create(&probe) {
         Ok(_) => {
@@ -206,7 +211,7 @@ fn check_dir_writable(dir: &Path) -> Option<String> {
     }
 }
 
-fn parse_env_file(path: &Path) -> HashMap<String, String> {
+pub(crate) fn parse_env_file(path: &Path) -> HashMap<String, String> {
     let mut map = HashMap::new();
     let Ok(content) = fs::read_to_string(path) else {
         return map;

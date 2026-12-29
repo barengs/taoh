@@ -69,12 +69,27 @@ taoh version
 <a name="upgrading-the-taoh-cli"></a>
 ### Upgrading the Taoh CLI
 
-Cara tercepat untuk memperbarui `taoh-cli` adalah langsung menjalankan perintah bawaan (otomatis mengunduh rilis dan memverifikasi checksum `SHA256SUMS.txt`):
+Cara tercepat untuk memeriksa atau memperbarui `taoh-cli` adalah langsung menjalankan perintah bawaan (otomatis mengunduh rilis dan memverifikasi checksum `SHA256SUMS.txt`):
 
 ```shell
-taoh upgrade                  # Upgrade ke rilis terbaru
-taoh upgrade --version v0.2.11 # Pindah ke versi spesifik
+taoh upgrade                               # Upgrade ke rilis terbaru
+taoh upgrade --check                       # Cek versi terbaru tanpa memasang
+taoh upgrade --dry-run                     # Pratinjau aksi upgrade tanpa mengubah file
+taoh upgrade --version v0.3.0              # Pindah ke versi spesifik
+taoh upgrade --project                     # Upgrade CLI sekaligus sinkronkan tag `taoh` di Cargo.toml proyek
+taoh upgrade --project-only --version v0.3.0 # Hanya sinkronkan Cargo.toml proyek tanpa install ulang CLI
 ```
+
+Jika terjadi kendala setelah upgrade, jalankan subcommand perbaikan otomatis yang aman dan idempoten:
+
+```shell
+taoh upgrade fix                 # Diagnosis & perbaiki masalah pasca-upgrade secara otomatis
+taoh upgrade fix --check         # Hanya diagnosis (keluar non-zero jika ada masalah yang bisa diperbaiki otomatis)
+taoh upgrade fix --dry-run       # Pratinjau perbaikan tanpa mengubah file
+taoh upgrade fix --version v0.3.0 # Selaraskan dependensi `taoh` / `taoh-*` ke versi target
+```
+
+`taoh upgrade fix` menangani perbaikan aman seperti menyelaraskan versi/tag crate `taoh-*` yang tidak seragam di `Cargo.toml`, menghapus penanda HMR usang (`public/hot`) dan cache `node_modules/.vite`, serta menambahkan kunci baru dari `.env.example` ke `.env` tanpa menimpa konfigurasi Anda. Hal yang membutuhkan keputusan pengguna (mis. `cargo update -p taoh`, `taoh migrate`, `taoh key:generate`, `npm install`, atau `APP_DEBUG=false` di produksi) dilaporkan sebagai bagian `[MANUAL]`.
 
 Anda juga bisa menjalankan ulang installer secara manual — binary di `~/.cargo/taoh/bin` akan otomatis ditimpa tanpa mengubah konfigurasi `PATH`:
 

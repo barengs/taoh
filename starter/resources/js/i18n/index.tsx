@@ -8,24 +8,52 @@ const MESSAGES = {
         'welcome.poweredBy': 'didukung penuh oleh Taoh Rust API.',
         'welcome.readThe': 'Baca',
         'welcome.docs': 'Dokumentasi',
+        'welcome.docsDesc': 'Pelajari instalasi, arsitektur, routing, ORM, plugin, RBAC, dan deployment Taoh.',
         'welcome.explore': 'Jelajahi',
+        'welcome.reduxDesc': 'Kelola state aplikasi yang terprediksi dengan slices, async thunks, dan TypeScript.',
+        'welcome.resourcesHeading': 'Sumber Daya & Runtime',
+        'welcome.resourcesSubheading': 'Tautan utama dan ringkasan status aplikasi aktif Anda.',
+        'welcome.runtimeTitle': 'Status Aplikasi',
+        'welcome.runtimeDesc': 'Terhubung langsung dengan endpoint bootstrap Taoh Rust API.',
+        'welcome.syncReady': 'Siap disinkronkan',
+        'welcome.syncSuccess': 'Tersinkronisasi',
+        'welcome.syncFailed': 'Gagal sinkronisasi',
         'welcome.syncButton': 'Sinkronisasi API',
         'welcome.syncing': 'Menyinkronkan...',
+        'welcome.dismiss': 'Tutup',
         'welcome.login': 'Masuk',
         'welcome.register': 'Daftar',
         'welcome.dashboard': 'Dashboard',
+        'welcome.menuOpen': 'Buka menu navigasi',
+        'welcome.menuClose': 'Tutup menu navigasi',
+        'welcome.navResources': 'Sumber Daya',
+        'welcome.navLabel': 'Navigasi utama',
     },
     en: {
         'welcome.tagline': 'React + Redux Toolkit + TypeScript + Tailwind CSS v4 + Vite Plus',
         'welcome.poweredBy': 'powered by Taoh Rust API.',
         'welcome.readThe': 'Read the',
         'welcome.docs': 'Documentation',
+        'welcome.docsDesc': 'Learn installation, architecture, routing, ORM, plugins, RBAC, and deployment in Taoh.',
         'welcome.explore': 'Explore',
+        'welcome.reduxDesc': 'Manage predictable application state with slices, async thunks, and TypeScript.',
+        'welcome.resourcesHeading': 'Resources & Runtime',
+        'welcome.resourcesSubheading': 'Essential links and a quick overview of your running application.',
+        'welcome.runtimeTitle': 'Application Status',
+        'welcome.runtimeDesc': 'Connected directly to the Taoh Rust API bootstrap endpoint.',
+        'welcome.syncReady': 'Ready to sync',
+        'welcome.syncSuccess': 'Synced',
+        'welcome.syncFailed': 'Sync failed',
         'welcome.syncButton': 'Sync API State',
         'welcome.syncing': 'Syncing...',
+        'welcome.dismiss': 'Dismiss',
         'welcome.login': 'Login',
         'welcome.register': 'Register',
         'welcome.dashboard': 'Dashboard',
+        'welcome.menuOpen': 'Open navigation menu',
+        'welcome.menuClose': 'Close navigation menu',
+        'welcome.navResources': 'Resources',
+        'welcome.navLabel': 'Primary navigation',
     },
 } as const;
 
@@ -79,13 +107,15 @@ export function LanguageSwitcher() {
         <div
             role="group"
             aria-label="Language"
-            className="inline-flex items-center overflow-hidden rounded-sm border border-[#e3e3e0] text-[11px] font-medium dark:border-[#3E3A3A]"
+            className="inline-flex items-center overflow-hidden rounded-md border border-zinc-200 bg-zinc-50 text-[11px] font-medium dark:border-zinc-700 dark:bg-zinc-900"
         >
             <button
                 type="button"
                 onClick={() => setLocale('id')}
-                className={`cursor-pointer px-2 py-0.5 ${
-                    locale === 'id' ? 'bg-[#DC2626] text-white' : 'text-[#706f6c] hover:text-black dark:text-[#A1A09A]'
+                className={`cursor-pointer px-2 py-1 transition-colors ${
+                    locale === 'id'
+                        ? 'bg-[#DC2626] text-white'
+                        : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
                 }`}
             >
                 ID
@@ -93,8 +123,10 @@ export function LanguageSwitcher() {
             <button
                 type="button"
                 onClick={() => setLocale('en')}
-                className={`cursor-pointer px-2 py-0.5 ${
-                    locale === 'en' ? 'bg-[#DC2626] text-white' : 'text-[#706f6c] hover:text-black dark:text-[#A1A09A]'
+                className={`cursor-pointer px-2 py-1 transition-colors ${
+                    locale === 'en'
+                        ? 'bg-[#DC2626] text-white'
+                        : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'
                 }`}
             >
                 EN

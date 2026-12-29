@@ -73,7 +73,8 @@ Buka `http://localhost:8000`.
 | Perintah | Fungsi |
 |---|---|
 | `taoh new <nama> [--db postgres\|mysql\|sqlite]` | Membuat aplikasi baru dari starter kit yang tertanam di binary `taoh` |
-| `taoh upgrade [--version <tag>]` | Memperbarui `taoh-cli` langsung dari GitHub Releases (dengan verifikasi SHA-256) |
+| `taoh upgrade [--check\|--dry-run\|--version <tag>\|--project\|--project-only]` | Cek/perbarui `taoh-cli` dari GitHub Releases (verifikasi SHA-256) dan opsional sinkronkan tag dependensi `taoh` di `Cargo.toml` proyek |
+| `taoh upgrade fix [--check\|--dry-run\|--version <tag>]` | Diagnosis & perbaikan aman/idempoten pasca-upgrade (sinkron versi `taoh*`, bersihkan `public/hot`/cache Vite, sinkron kunci `.env`, cek migrasi & script) |
 | `taoh doctor` | Mendiagnosis Rust, Node.js, izin `node_modules`/`~/.npm`, `.env`, dan koneksi DB |
 | `taoh dev` | Menjalankan server Rust, queue worker, dan Vite Plus secara paralel |
 | `taoh build` | Membangun aset produksi frontend & binary release Rust |

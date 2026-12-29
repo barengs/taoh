@@ -10,9 +10,10 @@ use std::io::IsTerminal;
 use std::path::PathBuf;
 use std::process::{Command, ExitCode, Stdio};
 
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 
 use crate::scaffold::{DatabaseDriver, TaohSource};
+use crate::upgrade::{FixOptions, UpgradeOptions};
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 
@@ -160,12 +161,13 @@ enum Commands {
         #[arg(long)]
         taoh_tag: Option<String>,
     },
-    /// Upgrade `taoh-cli` directly from GitHub Releases (verifies SHA-256 checksum)
-    #[command(alias = "self-update")]
+    /// Upgrade `taoh-cli` (and optionally sync project dependencies), or run `taoh upgrade fix`
+    #[command(alias = "self-update", args_conflicts_with_subcommands = true)]
     Upgrade {
-        /// Install a specific release tag (e.g. `v0.3.0`); defaults to latest
-        #[arg(long)]
-        version: Option<String>,
+        #[command(subcommand)]
+        action: Option<UpgradeSubcommand>,
+        #[command(flatten)]
+        args: UpgradeArgs,
     },
     /// Diagnose local Rust, Node.js, permissions, .env, and database connectivity
     Doctor,
@@ -256,7 +258,24 @@ fn main() -> ExitCode {
         Some(Commands::MakeImport { name, model }) => {
             print_result(generators::make_import(&name, model.as_deref()))
         }
-        Some(Commands::Upgrade { version }) => upgrade::run(version.as_deref()),
+        Some(Commands::Upgrade { action, args }) => match action {
+            Some(UpgradeSubcommand::Fix {
+                check,
+                dry_run,
+                version,
+            }) => upgrade::run_fix(FixOptions {
+                check,
+                dry_run,
+                version,
+            }),
+            None => upgrade::run(UpgradeOptions {
+                version: args.version,
+                check: args.check,
+                dry_run: args.dry_run,
+                project: args.project,
+                project_only: args.project_only,
+            }),
+        },
         Some(Commands::Doctor) => doctor::run(),
         Some(Commands::TypesGenerate { out }) => print_result(typegen::generate_types(&out)),
         Some(Commands::MakePlugin {
@@ -309,6 +328,41 @@ fn main() -> ExitCode {
         }
         Some(Commands::App(args)) => run_app_command(&args),
     }
+}
+
+#[derive(Args, Debug, Clone, Default)]
+struct UpgradeArgs {
+    /// Install or target a specific release tag (e.g. `v0.3.0`); defaults to latest
+    #[arg(long)]
+    version: Option<String>,
+    /// Check for a newer release without installing or modifying files
+    #[arg(long)]
+    check: bool,
+    /// Preview upgrade actions without installing or modifying files
+    #[arg(long)]
+    dry_run: bool,
+    /// Also sync pinned `taoh` / `taoh-*` dependencies in the current project's Cargo.toml
+    #[arg(long)]
+    project: bool,
+    /// Only sync the current project's Cargo.toml without reinstalling the CLI binary
+    #[arg(long)]
+    project_only: bool,
+}
+
+#[derive(Subcommand, Debug, Clone)]
+enum UpgradeSubcommand {
+    /// Diagnose and safely repair common post-upgrade issues in a Taoh project
+    Fix {
+        /// Diagnose post-upgrade issues without modifying any files (exits non-zero if fixable issues exist)
+        #[arg(long)]
+        check: bool,
+        /// Preview repairs that would be applied without modifying any files
+        #[arg(long)]
+        dry_run: bool,
+        /// Target Taoh version/tag to align project dependencies with (e.g. `v0.3.0`)
+        #[arg(long)]
+        version: Option<String>,
+    },
 }
 
 fn print_result(result: std::io::Result<String>) -> ExitCode {
@@ -364,6 +418,68 @@ fn run_os_command(program: &str, args: &[OsString]) -> ExitCode {
         Err(error) => {
             eprintln!("error: failed to execute `{program}`: {error}");
             ExitCode::FAILURE
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parses_upgrade_flags_and_alias() {
+        let cli = Cli::try_parse_from(["taoh", "upgrade", "--check", "--project", "--version", "v0.3.1"]).unwrap();
+        match cli.command {
+            Some(Commands::Upgrade { action: None, args }) => {
+                assert!(args.check);
+                assert!(!args.dry_run);
+                assert!(args.project);
+                assert!(!args.project_only);
+                assert_eq!(args.version.as_deref(), Some("v0.3.1"));
+            }
+            _ => panic!("expected upgrade command"),
+        }
+
+        let alias = Cli::try_parse_from(["taoh", "self-update", "--dry-run", "--project-only"]).unwrap();
+        match alias.command {
+            Some(Commands::Upgrade { action: None, args }) => {
+                assert!(args.dry_run);
+                assert!(args.project_only);
+            }
+            _ => panic!("expected self-update alias to map to upgrade"),
+        }
+    }
+
+    #[test]
+    fn parses_upgrade_fix_subcommand() {
+        let cli = Cli::try_parse_from(["taoh", "upgrade", "fix", "--check", "--version", "v0.3.0"]).unwrap();
+        match cli.command {
+            Some(Commands::Upgrade {
+                action:
+                    Some(UpgradeSubcommand::Fix {
+                        check,
+                        dry_run,
+                        version,
+                    }),
+                ..
+            }) => {
+                assert!(check);
+                assert!(!dry_run);
+                assert_eq!(version.as_deref(), Some("v0.3.0"));
+            }
+            _ => panic!("expected upgrade fix subcommand"),
+        }
+
+        let dry = Cli::try_parse_from(["taoh", "upgrade", "fix", "--dry-run"]).unwrap();
+        match dry.command {
+            Some(Commands::Upgrade {
+                action: Some(UpgradeSubcommand::Fix { check, dry_run, .. }),
+                ..
+            }) => {
+                assert!(!check);
+                assert!(dry_run);
+            }
+            _ => panic!("expected upgrade fix --dry-run"),
         }
     }
 }
