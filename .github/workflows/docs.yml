@@ -1,4 +1,4 @@
-name: Deploy Documentation (taoh.github.io)
+name: Deploy Documentation (barengs.github.io/taoh)
 
 on:
   push:
@@ -32,9 +32,13 @@ jobs:
           node-version: "24"
 
       - name: Configure Pages
+        id: pages
         uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
 
-      - name: Build static docs for taoh.github.io
+      - name: Build static docs for barengs.github.io/taoh
+        env:
+          TAOH_DOCS_URL: ${{ steps.pages.outputs.base_url }}
+          TAOH_DOCS_BASE: ${{ steps.pages.outputs.base_path }}
         run: node docs-site/build.mjs
 
       - name: Upload Pages artifact

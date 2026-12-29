@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Zero-dependency static documentation site builder for https://taoh.github.io.
+ * Zero-dependency static documentation site builder for https://barengs.github.io/taoh.
  * Reads all official user guides directly from `starter/docs/*.md` (single source of truth)
  * and outputs a fast, searchable static site to `docs-site/dist/`.
  */
@@ -12,8 +12,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const DOCS_DIR = path.join(ROOT, 'starter', 'docs');
 const DIST_DIR = path.join(__dirname, 'dist');
-const SITE_URL = process.env.TAOH_DOCS_URL || 'https://taoh.github.io';
-const BASE_PATH = (process.env.TAOH_DOCS_BASE || '').replace(/\/+$/, '');
+const CUSTOM_CNAME = (process.env.TAOH_DOCS_CNAME || '').trim();
+const SITE_URL = (
+    process.env.TAOH_DOCS_URL ||
+    (CUSTOM_CNAME ? `https://${CUSTOM_CNAME}` : 'https://barengs.github.io/taoh')
+).replace(/\/+$/, '');
+const derivedBasePath = (() => {
+    if (CUSTOM_CNAME) return '';
+    try {
+        return new URL(SITE_URL).pathname.replace(/\/+$/, '');
+    } catch {
+        return '';
+    }
+})();
+const BASE_PATH = (process.env.TAOH_DOCS_BASE ?? derivedBasePath).replace(/\/+$/, '');
 
 const NAV_GROUPS = [
     {
@@ -497,7 +509,9 @@ function build() {
     fs.copyFileSync(path.join(ROOT, 'starter', 'resources', 'images', 'taoh-logo.png'), path.join(DIST_DIR, 'assets', 'taoh-logo.png'));
     fs.copyFileSync(path.join(ROOT, 'starter', 'public', 'favicon.ico'), path.join(DIST_DIR, 'favicon.ico'));
     fs.writeFileSync(path.join(DIST_DIR, '.nojekyll'), '');
-    fs.writeFileSync(path.join(DIST_DIR, 'CNAME'), 'taoh.github.io\n');
+    if (CUSTOM_CNAME) {
+        fs.writeFileSync(path.join(DIST_DIR, 'CNAME'), `${CUSTOM_CNAME}\n`);
+    }
 
     const searchIndex = [];
 

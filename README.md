@@ -95,7 +95,7 @@ Buka `http://localhost:8000`.
 
 ## Dokumentasi Pengguna (App Developers)
 
-Dokumentasi web resmi tersedia di **[https://taoh.github.io](https://taoh.github.io)** (dibangun otomatis dari [`starter/docs/`](starter/docs/documentation.md) melalui [`docs-site/`](docs-site/README.md)) dan otomatis disertakan pada setiap proyek baru yang dibuat dengan `taoh new`:
+Dokumentasi web resmi tersedia di **[https://barengs.github.io/taoh](https://barengs.github.io/taoh)** (dibangun otomatis dari [`starter/docs/`](starter/docs/documentation.md) melalui [`docs-site/`](docs-site/README.md)) dan otomatis disertakan pada setiap proyek baru yang dibuat dengan `taoh new`:
 
 - **[Indeks Dokumentasi Pengguna](starter/docs/documentation.md)**
 - **Getting Started**: [Installation](starter/docs/installation.md) · [Development](starter/docs/development.md) · [Configuration](starter/docs/configuration.md) · [Directory Structure](starter/docs/structure.md) · [Deployment](starter/docs/deployment.md)
