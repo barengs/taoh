@@ -52,7 +52,7 @@ export default function Welcome() {
                                 {t('welcome.navResources')}
                             </a>
                             <a
-                                href="https://taoh.github.io"
+                                href="https://barengs.github.io/taoh"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center gap-1 text-zinc-600 transition-colors hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white"
@@ -129,7 +129,7 @@ export default function Welcome() {
                                 {t('welcome.navResources')}
                             </a>
                             <a
-                                href="https://taoh.github.io"
+                                href="https://barengs.github.io/taoh"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="inline-flex items-center justify-between rounded-lg px-3 py-2 text-zinc-700 transition-colors hover:bg-zinc-100 dark:text-zinc-300 dark:hover:bg-zinc-800"
@@ -246,7 +246,7 @@ export default function Welcome() {
                                     </Link>
                                 ) : (
                                     <a
-                                        href="https://taoh.github.io"
+                                        href="https://barengs.github.io/taoh"
                                         target="_blank"
                                         rel="noreferrer"
                                         className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-5 py-2.5 text-sm font-medium text-zinc-800 transition-colors hover:border-zinc-400 hover:bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-200 dark:hover:border-zinc-600 dark:hover:bg-zinc-800"
@@ -294,7 +294,7 @@ export default function Welcome() {
 
                         <div className="grid gap-5 md:grid-cols-3">
                             <a
-                                href="https://taoh.github.io"
+                                href="https://barengs.github.io/taoh"
                                 target="_blank"
                                 rel="noreferrer"
                                 className="group flex flex-col justify-between rounded-xl border border-zinc-200 bg-white p-6 transition-colors hover:border-[#DC2626]/50 hover:shadow-sm dark:border-zinc-800 dark:bg-[#141414] dark:hover:border-[#DC2626]/60"
@@ -311,7 +311,7 @@ export default function Welcome() {
                                     </p>
                                 </div>
                                 <span className="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-[#DC2626] group-hover:underline">
-                                    <span>taoh.github.io</span>
+                                    <span>barengs.github.io/taoh</span>
                                     <ArrowUpRightIcon />
                                 </span>
                             </a>
@@ -403,7 +403,7 @@ export default function Welcome() {
 
                     <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-zinc-600 dark:text-zinc-400">
                         <a
-                            href="https://taoh.github.io"
+                            href="https://barengs.github.io/taoh"
                             target="_blank"
                             rel="noreferrer"
                             className="transition-colors hover:text-zinc-950 dark:hover:text-white"
